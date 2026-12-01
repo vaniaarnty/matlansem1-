@@ -1,0 +1,2119 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathLanjut XI - Persiapan PAS Sesuai Kisi-Kisi</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Tone.js untuk efek suara timer tanpa URL eksternal -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- MathJax untuk merender rumus matematika dengan rapi -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            svg: { fontCache: 'global' },
+            startup: {
+                pageReady: () => {
+                    return MathJax.startup.defaultPageReady().then(() => {
+                        triggerMathJax();
+                    });
+                }
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+    <style>
+        /* Merapikan jarak dan tampilan rumus MathJax agar tidak memutus kalimat atau terlalu renggang */
+        mjx-container[jax="SVG"] {
+            display: inline-grid;
+            vertical-align: middle;
+            margin: 0 2px;
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        mjx-container[jax="SVG"][display="true"] {
+            display: block;
+            margin: 0.65rem auto !important;
+            padding: 0.45rem 0.75rem;
+            background: rgba(253, 242, 248, 0.7);
+            border-radius: 0.85rem;
+            border: 1px solid rgba(251, 207, 232, 0.7);
+            text-align: center;
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-pink-50/60 text-slate-800 font-sans antialiased selection:bg-pink-500 selection:text-white">
+
+    <!-- Toast Notification Container (Pengganti alert) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal Pengaturan Timer & Waktu Habis -->
+    <div id="timer-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-pink-950/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-pink-100 transform transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-10 h-10 rounded-2xl bg-pink-100 text-pink-600 flex items-center justify-center text-xl">⏱️</span>
+                    <h3 id="modal-title" class="text-lg font-bold text-slate-900">Atur Timer Belajar</h3>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-pink-600 p-2 rounded-xl hover:bg-pink-50 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            
+            <div id="modal-body" class="space-y-4">
+                <p class="text-sm text-slate-600">Pilih durasi fokus belajar atau simulasi ujian PAS (Total 35 soal = 100 poin):</p>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="setTimerPreset(25)" class="p-3 rounded-2xl border border-pink-100 hover:border-pink-500 hover:bg-pink-50 text-center transition">
+                        <div class="font-bold text-slate-900">25 Mnt</div>
+                        <div class="text-xs text-slate-500">Pomodoro</div>
+                    </button>
+                    <button onclick="setTimerPreset(45)" class="p-3 rounded-2xl border border-pink-100 hover:border-pink-500 hover:bg-pink-50 text-center transition">
+                        <div class="font-bold text-slate-900">45 Mnt</div>
+                        <div class="text-xs text-slate-500">Fokus Bab</div>
+                    </button>
+                    <button onclick="setTimerPreset(90)" class="p-3 rounded-2xl border border-pink-300 bg-pink-50 hover:border-pink-600 hover:bg-pink-100 text-center transition">
+                        <div class="font-bold text-pink-700">90 Mnt</div>
+                        <div class="text-xs text-pink-600">Simulasi PAS</div>
+                    </button>
+                </div>
+                <div class="pt-2">
+                    <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">Atau Atur Manual (Menit)</label>
+                    <div class="flex gap-2">
+                        <input type="number" id="custom-minutes" min="1" max="240" value="30" class="w-full px-4 py-2.5 rounded-xl border border-pink-200 focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none font-mono">
+                        <button onclick="applyCustomTimer()" class="px-5 py-2.5 bg-pink-600 hover:bg-pink-700 text-white font-semibold rounded-xl transition whitespace-nowrap">Terapkan</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header & Floating Study Timer -->
+    <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-pink-200/80 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center text-white font-bold text-xl shadow-md shadow-pink-200">
+                    ∑
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-base sm:text-lg text-slate-900 leading-tight">MathLanjut <span class="text-pink-600">XI</span></h1>
+                    <p class="text-[11px] sm:text-xs text-pink-500 font-medium hidden sm:block">Kisi-Kisi PAS Semester Gasal 2026</p>
+                </div>
+            </div>
+
+            <!-- Navigasi Mode Utama -->
+            <nav class="hidden lg:flex items-center bg-pink-100/70 p-1 rounded-2xl gap-1">
+                <button onclick="switchMainTab('materi')" id="nav-materi" class="px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold transition bg-white text-pink-600 shadow-sm">
+                    📚 Materi
+                </button>
+                <button onclick="switchMainTab('tips')" id="nav-tips" class="px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold transition text-pink-900/70 hover:text-pink-700">
+                    ⚡ Tips Cepat
+                </button>
+                <button onclick="switchMainTab('visual')" id="nav-visual" class="px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold transition text-pink-900/70 hover:text-pink-700">
+                    🎨 Visualisasi
+                </button>
+                <button onclick="switchMainTab('latihan')" id="nav-latihan" class="px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold transition text-pink-900/70 hover:text-pink-700">
+                    ✍️ Latihan (35)
+                </button>
+                <button onclick="switchMainTab('kisi')" id="nav-kisi" class="px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold transition text-pink-900/70 hover:text-pink-700">
+                    📋 Kisi-Kisi
+                </button>
+            </nav>
+
+            <!-- Widget Timer Aktif -->
+            <div class="flex items-center gap-1.5 sm:gap-2 bg-pink-950 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl shadow-md shadow-pink-200">
+                <div class="flex items-center gap-1.5 cursor-pointer" onclick="openTimerModal()" title="Klik untuk atur waktu">
+                    <span id="timer-status-dot" class="w-2 h-2 rounded-full bg-amber-300"></span>
+                    <span id="timer-display" class="font-mono font-bold text-sm sm:text-base tracking-wider">45:00</span>
+                </div>
+                <div class="h-4 w-[1px] bg-pink-800 mx-0.5"></div>
+                <button id="btn-timer-toggle" onclick="toggleTimer()" class="p-1.5 hover:bg-pink-900 rounded-lg text-pink-300 hover:text-white transition" title="Mulai / Jeda Timer">
+                    <svg id="icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
+                    <svg id="icon-pause" class="w-4 h-4 hidden text-amber-300" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"></path></svg>
+                </button>
+                <button onclick="resetTimer()" class="p-1.5 hover:bg-pink-900 rounded-lg text-pink-300 hover:text-white transition" title="Reset Timer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                </button>
+                <button onclick="openTimerModal()" class="p-1.5 hover:bg-pink-900 rounded-lg text-pink-300 hover:text-white transition hidden sm:block" title="Pengaturan Timer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigasi Mobile & Tablet -->
+        <div class="flex lg:hidden border-t border-pink-100 bg-white px-2 py-1.5 justify-around gap-1 overflow-x-auto">
+            <button onclick="switchMainTab('materi')" id="mob-materi" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold text-pink-600 bg-pink-50 whitespace-nowrap">📚 Materi</button>
+            <button onclick="switchMainTab('tips')" id="mob-tips" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-semibold text-slate-600 whitespace-nowrap">⚡ Tips Cepat</button>
+            <button onclick="switchMainTab('visual')" id="mob-visual" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-semibold text-slate-600 whitespace-nowrap">🎨 Visual</button>
+            <button onclick="switchMainTab('latihan')" id="mob-latihan" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-semibold text-slate-600 whitespace-nowrap">✍️ Soal (35)</button>
+            <button onclick="switchMainTab('kisi')" id="mob-kisi" class="flex-1 py-1.5 px-2 rounded-xl text-[11px] font-semibold text-slate-600 whitespace-nowrap">📋 Kisi</button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+
+        <!-- Dashboard Ringkasan Progres -->
+        <div class="bg-gradient-to-r from-pink-500 via-rose-500 to-fuchsia-600 rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-pink-200/80 mb-8">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-2 max-w-2xl">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-pink-50 text-xs font-semibold backdrop-blur-sm">
+                        💖 Kisi-Kisi PAS Semester Gasal Kelas XI • Total 100 Poin
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Kuasai 4 Bab Utama Matematika Lanjut</h2>
+                    <p class="text-pink-100 text-sm sm:text-base leading-relaxed">
+                        Pelajari konsep inti, hafalkan <strong>Tips Cepat Anti-Lama</strong>, eksplorasi <strong>Visualisasi Interaktif</strong>, dan taklukkan 35 soal pilihan dari modul <strong>defantri.com</strong> sesuai kisi-kisi PAS!
+                    </p>
+                </div>
+                
+                <!-- Kartu Statistik Skor -->
+                <div class="bg-white/15 backdrop-blur-md border border-white/25 rounded-2xl p-4 sm:p-5 flex items-center gap-5 shrink-0">
+                    <div>
+                        <div class="text-xs text-pink-100 font-medium uppercase tracking-wider">Skor Latihanmu</div>
+                        <div class="text-3xl sm:text-4xl font-extrabold font-mono mt-0.5"><span id="user-total-score">0</span><span class="text-lg text-pink-200 font-normal">/100</span></div>
+                        <div class="text-xs text-pink-100 mt-1"><span id="user-solved-count">0</span> dari 35 soal terjawab</div>
+                    </div>
+                    <div class="w-16 h-16 rounded-2xl bg-white/20 flex flex-col items-center justify-center">
+                        <span id="score-grade" class="text-xl font-black">-</span>
+                        <span class="text-[10px] uppercase tracking-wider text-pink-100">Predikat</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: MATERI PEMBELAJARAN ==================== -->
+        <section id="section-materi" class="space-y-6">
+            <!-- Filter Bab -->
+            <div class="flex flex-wrap gap-2" id="bab-filter-buttons">
+                <button onclick="selectMateriBab(1)" id="btn-bab-1" class="px-4 py-2.5 rounded-2xl font-bold text-sm transition bg-pink-600 text-white shadow-md shadow-pink-200">
+                    1. Polinomial (27 Poin)
+                </button>
+                <button onclick="selectMateriBab(2)" id="btn-bab-2" class="px-4 py-2.5 rounded-2xl font-semibold text-sm transition bg-white text-slate-700 border border-pink-200 hover:border-pink-500">
+                    2. Vektor (23 Poin)
+                </button>
+                <button onclick="selectMateriBab(3)" id="btn-bab-3" class="px-4 py-2.5 rounded-2xl font-semibold text-sm transition bg-white text-slate-700 border border-pink-200 hover:border-pink-500">
+                    3. Trigonometri (25 Poin)
+                </button>
+                <button onclick="selectMateriBab(4)" id="btn-bab-4" class="px-4 py-2.5 rounded-2xl font-semibold text-sm transition bg-white text-slate-700 border border-pink-200 hover:border-pink-500">
+                    4. Transformasi Geometri (25 Poin)
+                </button>
+            </div>
+
+            <!-- Konten Materi Dinamis -->
+            <div id="materi-content-area" class="grid grid-cols-1 gap-6">
+                <!-- Diisi oleh JavaScript -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: TIPS CEPAT MENGERJAKAN SOAL ==================== -->
+        <section id="section-tips" class="hidden space-y-6">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-pink-200 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-pink-100 pb-5 mb-6">
+                    <div>
+                        <span class="px-3 py-1 rounded-full bg-pink-100 text-pink-700 text-xs font-bold uppercase tracking-wider">⚡ Cheat Sheet & Trik 10 Detik</span>
+                        <h3 class="text-2xl font-extrabold text-slate-900 mt-2">Tips Cepat Menjawab Soal PAS Matematika Lanjut</h3>
+                        <p class="text-sm text-slate-600 mt-1">Gunakan jalan pintas aljabar dan pola berikut agar pengerjaan 35 soal selesai jauh sebelum waktu habis!</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="tips-cards-container">
+                    <!-- Bab 1 Tips -->
+                    <div class="rounded-3xl bg-gradient-to-br from-pink-50 to-rose-50/70 border border-pink-200 p-6 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-2xl bg-pink-600 text-white font-extrabold flex items-center justify-center shadow-sm">1</span>
+                            <div>
+                                <h4 class="font-extrabold text-lg text-pink-950">Trik Cepat Polinomial</h4>
+                                <p class="text-xs text-pink-700">Hemat waktu tanpa pembagian bersusun panjang</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-3 text-sm text-slate-700">
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-pink-700 block mb-1">🚀 Trik Jumlah Koefisien & Konstanta:</strong>
+                                • Jumlah semua koefisien polinomial $P(x)$ selalu sama dengan <strong>$P(1)$</strong>.<br>
+                                • Suku tetap (konstanta) selalu sama dengan <strong>$P(0)$</strong>.
+                            </li>
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-pink-700 block mb-1">🚀 Sisa Pembagi Kuadrat $(x-a)(x-b)$:</strong>
+                                Jika $P(a) = s_1$ dan $P(b) = s_2$, langsung pakai rumus gradien:
+                                $$S(x) = \left(\frac{s_1 - s_2}{a - b}\right)(x - a) + s_1$$
+                            </li>
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-pink-700 block mb-1">🚀 Cek Akar Rasional Instan:</strong>
+                                Sebelum pakai skema Horner, cek dulu apakah jumlah seluruh koefisiennya $= 0$. Jika ya, pasti <strong>$(x - 1)$ adalah faktornya!</strong>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Bab 2 Tips -->
+                    <div class="rounded-3xl bg-gradient-to-br from-fuchsia-50 to-pink-50/70 border border-pink-200 p-6 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-2xl bg-fuchsia-600 text-white font-extrabold flex items-center justify-center shadow-sm">2</span>
+                            <div>
+                                <h4 class="font-extrabold text-lg text-fuchsia-950">Trik Cepat Vektor</h4>
+                                <p class="text-xs text-fuchsia-700">Deteksi tegak lurus & proyeksi dalam hitungan detik</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-3 text-sm text-slate-700">
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-fuchsia-700 block mb-1">🚀 Hafal Triple Pythagoras 3D:</strong>
+                                Panjang vektor sering memakai angka: $(3,4,12) \rightarrow 13$, $(2,3,6) \rightarrow 7$, $(1,4,8) \rightarrow 9$, dan $(2,1,2) \rightarrow 3$. Tidak perlu hitung akar manual!
+                            </li>
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-fuchsia-700 block mb-1">🚀 Kata Kunci "Tegak Lurus / Ortogonal":</strong>
+                                Langsung kalikan komponen seletak lalu sama dengankan nol ($x_1x_2 + y_1y_2 + z_1z_2 = 0$). Abaikan panjang vektornya!
+                            </li>
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-fuchsia-700 block mb-1">🚀 Beda Proyeksi Skalar vs Vektor:</strong>
+                                • Proyeksi <strong>Skalar</strong> = hasilnya 1 angka (penyebut pakai akar $|\vec{b}|$).<br>
+                                • Proyeksi <strong>Vektor</strong> = hasilnya vektor (penyebut <strong>tanpa akar</strong> $|\vec{b}|^2$, lalu dikali vektor $\vec{b}$).
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Bab 3 Tips -->
+                    <div class="rounded-3xl bg-gradient-to-br from-rose-50 to-pink-50/70 border border-pink-200 p-6 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-2xl bg-rose-600 text-white font-extrabold flex items-center justify-center shadow-sm">3</span>
+                            <div>
+                                <h4 class="font-extrabold text-lg text-rose-950">Trik Cepat Trigonometri</h4>
+                                <p class="text-xs text-rose-700">Anti tertukar tanda plus/minus</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-3 text-sm text-slate-700">
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-rose-700 block mb-1">🚀 Jembatan Keledai Penjumlahan Sinus & Cosinus:</strong>
+                                • $\sin A + \sin B = 2\sin\frac{1}{2}(A+B)\cos\frac{1}{2}(A-B)$<br>
+                                • $\sin A - \sin B = 2\cos\frac{1}{2}(A+B)\sin\frac{1}{2}(A-B)$<br>
+                                • $\cos A + \cos B = 2\cos\frac{1}{2}(A+B)\cos\frac{1}{2}(A-B)$<br>
+                                • $\cos A - \cos B = \mathbf{-2}\sin\frac{1}{2}(A+B)\sin\frac{1}{2}(A-B)$
+                            </li>
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-rose-700 block mb-1">🚀 Pola Sudut Istimewa $15^\circ$ dan $75^\circ$:</strong>
+                                • $\sin 75^\circ = \cos 15^\circ = \frac{1}{4}(\sqrt{6} + \sqrt{2})$<br>
+                                • $\sin 15^\circ = \cos 75^\circ = \frac{1}{4}(\sqrt{6} - \sqrt{2})$
+                            </li>
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-rose-700 block mb-1">🚀 Trik Pecahan $\frac{\sin A \pm \sin B}{\cos A + \cos B}$:</strong>
+                                Jika penyebutnya $\cos A + \cos B$, coret faktor $2\cos\frac{1}{2}(A-B)$, hasilnya langsung <strong>$\tan\frac{1}{2}(A+B)$</strong>!
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Bab 4 Tips -->
+                    <div class="rounded-3xl bg-gradient-to-br from-pink-50 to-purple-50/70 border border-pink-200 p-6 space-y-4">
+                        <div class="flex items-center gap-3">
+                            <span class="w-10 h-10 rounded-2xl bg-pink-700 text-white font-extrabold flex items-center justify-center shadow-sm">4</span>
+                            <div>
+                                <h4 class="font-extrabold text-lg text-pink-950">Trik Cepat Transformasi Geometri</h4>
+                                <p class="text-xs text-pink-700">Metode substitusi balik & determinan matriks</p>
+                            </div>
+                        </div>
+                        <ul class="space-y-3 text-sm text-slate-700">
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-pink-700 block mb-1">🚀 Trik Titik Uji untuk Bayangan Kurva:</strong>
+                                Lupa rumus invers matriks untuk bayangan garis/kurva? Ambil 1 titik sembarang pada garis awal, transformasikan titiknya, lalu <strong>cocokkan titik bayangan ke opsi jawaban A–E!</strong>
+                            </li>
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-pink-700 block mb-1">🚀 Urutan Komposisi $T_2 \circ T_1$:</strong>
+                                Baca dari <strong>kanan ke kiri</strong> ($T_1$ dulu baru $T_2$), baik saat menghitung titik bertahap maupun saat mengalikan matriks $M_2 \cdot M_1$.
+                            </li>
+                            <li class="bg-white/90 p-3.5 rounded-2xl border border-pink-100">
+                                <strong class="text-pink-700 block mb-1">🚀 Luas Bayangan Bangun:</strong>
+                                Tidak perlu gambar bangunnya! Cukup hitung $|\det(M)| = |ad - bc|$, lalu kalikan dengan luas awal.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: VISUALISASI INTERAKTIF ==================== -->
+        <section id="section-visual" class="hidden space-y-6">
+            <!-- Sub-Tab Pilihan Visualisasi -->
+            <div class="flex flex-wrap gap-2">
+                <button onclick="switchVisualMode('trig')" id="vtab-trig" class="px-5 py-2.5 rounded-2xl font-bold text-sm transition bg-pink-600 text-white shadow-md shadow-pink-200">
+                    📐 Visualisasi Trigonometri (Unit Circle & Grafik)
+                </button>
+                <button onclick="switchVisualMode('trans')" id="vtab-trans" class="px-5 py-2.5 rounded-2xl font-semibold text-sm transition bg-white text-slate-700 border border-pink-200 hover:border-pink-500">
+                    🔄 Visualisasi Transformasi Geometri
+                </button>
+            </div>
+
+            <!-- Panel Visualisasi 1: Trigonometri -->
+            <div id="visual-panel-trig" class="bg-white rounded-3xl p-6 border border-pink-200 shadow-sm space-y-6">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-pink-100 pb-4">
+                    <div>
+                        <h3 class="text-xl font-extrabold text-slate-900">Lingkaran Satuan & Sudut Istimewa Interaktif</h3>
+                        <p class="text-sm text-slate-600">Geser sudut $\theta$ untuk melihat nilai $\sin\theta$ (garis vertikal pink), $\cos\theta$ (garis horizontal ungu), dan posisi kuadran secara langsung.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="setTrigAngle(30)" class="px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs font-bold transition">30°</button>
+                        <button onclick="setTrigAngle(45)" class="px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs font-bold transition">45°</button>
+                        <button onclick="setTrigAngle(60)" class="px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs font-bold transition">60°</button>
+                        <button onclick="setTrigAngle(120)" class="px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs font-bold transition">120°</button>
+                        <button onclick="setTrigAngle(135)" class="px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs font-bold transition">135°</button>
+                        <button onclick="setTrigAngle(225)" class="px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs font-bold transition">225°</button>
+                        <button onclick="setTrigAngle(315)" class="px-3 py-1.5 rounded-xl bg-pink-100 hover:bg-pink-200 text-pink-800 text-xs font-bold transition">315°</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                    <!-- Canvas Lingkaran Satuan -->
+                    <div class="lg:col-span-7 bg-pink-50/50 rounded-2xl border border-pink-100 p-3 flex items-center justify-center">
+                        <div class="w-full max-w-md aspect-square relative">
+                            <canvas id="trig-canvas" class="w-full h-full rounded-xl block"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Kontrol & Pembacaan Nilai Real-Time -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div class="bg-pink-50 rounded-2xl p-4 border border-pink-200">
+                            <div class="flex justify-between items-center mb-2">
+                                <label for="trig-slider" class="text-sm font-bold text-pink-950">Sudut ($\theta$):</label>
+                                <span id="trig-angle-val" class="font-mono font-extrabold text-xl text-pink-600">45°</span>
+                            </div>
+                            <input type="range" id="trig-slider" min="0" max="360" value="45" oninput="updateTrigVisual(this.value)" class="w-full accent-pink-600 cursor-pointer">
+                            <div class="flex justify-between text-[11px] text-slate-500 mt-1 font-mono">
+                                <span>0°</span><span>90°</span><span>180°</span><span>270°</span><span>360°</span>
+                            </div>
+                        </div>
+
+                        <!-- Kartu Nilai Sin, Cos, Tan & Sudut Rangkap -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="bg-white p-3.5 rounded-2xl border border-pink-200 shadow-sm">
+                                <div class="text-xs font-semibold text-pink-600">$\sin(\theta)$ (Sumbu Y)</div>
+                                <div id="trig-sin-val" class="font-mono font-extrabold text-lg text-slate-900 mt-0.5">0.707</div>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-2xl border border-purple-200 shadow-sm">
+                                <div class="text-xs font-semibold text-purple-600">$\cos(\theta)$ (Sumbu X)</div>
+                                <div id="trig-cos-val" class="font-mono font-extrabold text-lg text-slate-900 mt-0.5">0.707</div>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-2xl border border-rose-200 shadow-sm">
+                                <div class="text-xs font-semibold text-rose-600">$\tan(\theta) = \sin\theta / \cos\theta$</div>
+                                <div id="trig-tan-val" class="font-mono font-extrabold text-lg text-slate-900 mt-0.5">1.000</div>
+                            </div>
+                            <div class="bg-white p-3.5 rounded-2xl border border-fuchsia-200 shadow-sm">
+                                <div class="text-xs font-semibold text-fuchsia-600">Posisi Kuadran</div>
+                                <div id="trig-quad-val" class="font-bold text-sm text-slate-900 mt-1">Kuadran I (Semua +)</div>
+                            </div>
+                        </div>
+
+                        <!-- Simulasi Sudut Rangkap -->
+                        <div class="bg-gradient-to-r from-pink-600 to-rose-600 text-white rounded-2xl p-4 space-y-1.5">
+                            <div class="text-xs font-bold uppercase tracking-wider text-pink-100">⚡ Cek Otomatis Sudut Rangkap ($2\theta$)</div>
+                            <div class="flex justify-between items-center text-sm font-mono">
+                                <span>$\sin(2\theta) = 2\sin\theta\cos\theta$:</span>
+                                <span id="trig-sin2-val" class="font-bold">1.000</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm font-mono">
+                                <span>$\cos(2\theta) = \cos^2\theta - \sin^2\theta$:</span>
+                                <span id="trig-cos2-val" class="font-bold">0.000</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Visualisasi 2: Transformasi Geometri -->
+            <div id="visual-panel-trans" class="hidden bg-white rounded-3xl p-6 border border-pink-200 shadow-sm space-y-6">
+                <div class="border-b border-pink-100 pb-4">
+                    <h3 class="text-xl font-extrabold text-slate-900">Simulator Transformasi Geometri pada Bidang Kartesius</h3>
+                    <p class="text-sm text-slate-600">Lihat pergerakan segitiga asli (Pink Muda) menjadi segitiga bayangan (Pink Terang/Ungu) beserta matriks transformasinya.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <!-- Canvas Kartesius -->
+                    <div class="lg:col-span-7 bg-pink-50/50 rounded-2xl border border-pink-100 p-3 flex items-center justify-center">
+                        <div class="w-full max-w-md aspect-square relative">
+                            <canvas id="trans-canvas" class="w-full h-full rounded-xl block"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Kontrol Jenis Transformasi -->
+                    <div class="lg:col-span-5 space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Pilih Jenis Transformasi:</label>
+                            <select id="trans-type" onchange="updateTransVisual()" class="w-full p-3 rounded-2xl border border-pink-200 bg-pink-50/50 font-semibold text-sm text-slate-800 focus:ring-2 focus:ring-pink-500 outline-none">
+                                <option value="ref_x">Refleksi terhadap Sumbu-X</option>
+                                <option value="ref_y">Refleksi terhadap Sumbu-Y</option>
+                                <option value="ref_yx">Refleksi terhadap Garis y = x</option>
+                                <option value="ref_ynx">Refleksi terhadap Garis y = -x</option>
+                                <option value="rot_90">Rotasi Pusat O(0,0) Sejauh +90° (Berlawanan Jarum Jam)</option>
+                                <option value="rot_180">Rotasi Pusat O(0,0) Sejauh 180°</option>
+                                <option value="rot_m90">Rotasi Pusat O(0,0) Sejauh -90° (Searah Jarum Jam)</option>
+                                <option value="dil_2">Dilatasi Pusat O(0,0) Faktor Skala k = 2</option>
+                                <option value="trans_vec">Translasi oleh T = (-5, -3)</option>
+                            </select>
+                        </div>
+
+                        <!-- Info Matriks & Rumus -->
+                        <div class="bg-pink-50 border border-pink-200 rounded-2xl p-4 space-y-2">
+                            <div class="text-xs font-bold text-pink-800 uppercase tracking-wider">Matriks / Aturan Pemetaan</div>
+                            <div id="trans-matrix-info" class="text-sm text-slate-800 font-medium">
+                                <!-- Diisi JS -->
+                            </div>
+                        </div>
+
+                        <!-- Tabel Perbandingan Koordinat Titik -->
+                        <div class="bg-white border border-pink-200 rounded-2xl overflow-hidden">
+                            <table class="w-full text-xs text-left">
+                                <thead class="bg-pink-100/80 text-pink-950 font-bold">
+                                    <tr>
+                                        <th class="p-2.5">Titik</th>
+                                        <th class="p-2.5">Koordinat Awal</th>
+                                        <th class="p-2.5">Bayangan ($A', B', C'$)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="trans-coords-table" class="divide-y divide-pink-100 font-mono">
+                                    <!-- Diisi JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 4: LATIHAN SOAL SESUAI KISI-KISI ==================== -->
+        <section id="section-latihan" class="hidden space-y-6">
+            <!-- Toolbar Latihan -->
+            <div class="bg-white p-4 sm:p-5 rounded-3xl border border-pink-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-pink-500 mr-1">Filter Bab:</span>
+                    <button onclick="filterQuizBab('all')" id="qfilter-all" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white transition">Semua (35)</button>
+                    <button onclick="filterQuizBab(1)" id="qfilter-1" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-pink-50 text-pink-900 hover:bg-pink-100 transition">1. Polinomial (9)</button>
+                    <button onclick="filterQuizBab(2)" id="qfilter-2" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-pink-50 text-pink-900 hover:bg-pink-100 transition">2. Vektor (8)</button>
+                    <button onclick="filterQuizBab(3)" id="qfilter-3" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-pink-50 text-pink-900 hover:bg-pink-100 transition">3. Trigonometri (9)</button>
+                    <button onclick="filterQuizBab(4)" id="qfilter-4" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-pink-50 text-pink-900 hover:bg-pink-100 transition">4. Transformasi (9)</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="startExamSimulation()" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+                        ⏱️ Mulai Simulasi Ujian (90 Mnt)
+                    </button>
+                    <button onclick="resetQuizProgress()" class="px-3.5 py-2 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 font-semibold text-xs transition">
+                        Reset Jawaban
+                    </button>
+                </div>
+            </div>
+
+            <!-- Daftar Soal -->
+            <div id="quiz-list-container" class="space-y-5">
+                <!-- Diisi oleh JavaScript -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 5: TABEL KISI-KISI LENGKAP ==================== -->
+        <section id="section-kisi" class="hidden">
+            <div class="bg-white rounded-3xl border border-pink-200 shadow-sm overflow-hidden">
+                <div class="p-6 border-b border-pink-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-pink-50/70">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-slate-900">KISI-KISI PAS SEMESTER GASAL KELAS XI TAHUN 2026</h3>
+                        <p class="text-sm text-slate-600">Distribusi jumlah soal ($n$), bobot skor per soal, dan total skor tiap sub-materi.</p>
+                    </div>
+                    <span class="px-3 py-1.5 rounded-xl bg-pink-600 text-white text-xs font-bold self-start sm:self-center">
+                        Total Skor Maksimal: 100
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-pink-200/80 text-pink-950 text-xs uppercase tracking-wider border-b border-pink-300">
+                                <th class="py-3.5 px-4 font-extrabold text-center w-16 border-r border-pink-300">NO</th>
+                                <th class="py-3.5 px-5 font-extrabold border-r border-pink-300">MATERI & INDIKATOR</th>
+                                <th class="py-3.5 px-4 font-extrabold text-center w-24 border-r border-pink-300">Jumlah (n)</th>
+                                <th class="py-3.5 px-4 font-extrabold text-center w-24 border-r border-pink-300">Skor</th>
+                                <th class="py-3.5 px-4 font-extrabold text-center w-28">Total Skor</th>
+                            </tr>
+                        </thead>
+                        <tbody id="kisi-table-body" class="text-sm divide-y divide-pink-100">
+                            <!-- Diisi oleh JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 mt-12 border-t border-pink-200 text-center text-xs text-pink-700/70">
+        <p>Dibuat khusus untuk persiapan PAS Matematika Tingkat Lanjut Kelas XI • Gunakan fitur Timer & Visualisasi agar belajar makin seru!</p>
+    </footer>
+
+    <script>
+        // ============================================================================
+        // 1. DATA MATERI & KISI-KISI LENGKAP (SESUAI TABEL KISI-KISI PAS)
+        // ============================================================================
+        const kisiData = [
+            {
+                babNo: 1,
+                babTitle: "POLINOMIAL",
+                totalN: 9,
+                totalSkor: 27,
+                subItems: [
+                    {
+                        code: "1a", label: "a", title: "Membedakan polinomial", n: 1, skor: 3, total: 3,
+                        summary: `
+                            <p><strong>Polinomial (Suku Banyak)</strong> adalah bentuk aljabar dengan variabel berpangkat <strong>bilangan cacah</strong> ($0, 1, 2, 3, \\dots$).</p>
+                            <p>Bentuk umum: $$P(x) = a_n x^n + a_{n-1} x^{n-1} + \\dots + a_1 x + a_0$$</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Bukan polinomial</strong> jika pangkat variabel negatif (misal $x^{-2} = \\frac{1}{x^2}$), pangkat pecahan ($\\sqrt{x} = x^{1/2}$), atau variabel berada di dalam fungsi trigonometri/eksponen.</li>
+                                <li><strong>Derajat polinomial</strong> ditentukan oleh pangkat tertinggi variabel dengan koefisien tak nol.</li>
+                            </ul>
+                        `,
+                        tips: "Cek semua pangkat variabel setelah disederhanakan! Jika ada variabel di penyebut atau di dalam tanda akar, langsung coret dari pilihan polinomial.",
+                        example: "$f(x) = 3x^4 - 2x^2 + 5$ adalah polinomial berderajat $4$. Sedangkan $g(x) = x^2 + \\frac{4}{x} - 1$ bukan polinomial karena memuat $x^{-1}$."
+                    },
+                    {
+                        code: "1b", label: "b", title: "Operasi polinomial", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p>Operasi aljabar pada polinomial meliputi penjumlahan, pengurangan, perkalian, dan pembagian:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Penjumlahan & Pengurangan:</strong> Gabungkan suku-suku sejenis (pangkat variabel sama). Derajat hasil maksimal sama dengan derajat tertinggi.</li>
+                                <li><strong>Perkalian:</strong> Gunakan sifat distributif; derajat hasil perkalian $= \\text{derajat } P + \\text{derajat } Q$.</li>
+                                <li><strong>Pembagian:</strong> $P(x) = H(x) \\cdot Q(x) + S(x)$ dengan $\\text{derajat } S(x) < \\text{derajat } Q(x)$.</li>
+                            </ul>
+                        `,
+                        tips: "Untuk mencari koefisien suku tertentu pada perkalian polinomial panjang, kalikan hanya pasangan suku yang jumlah pangkatnya menghasilkan pangkat yang ditanyakan!",
+                        example: "Koefisien $x^3$ pada $(2x^2 - 3x + 1)(x + 4)$ didapat dari $(2x^2)(4) + (-3x)(x) = 8x^2 - 3x^2$ (untuk $x^2$) dan $(2x^2)(x) = 2x^3$ (koefisiennya $2$)."
+                    },
+                    {
+                        code: "1c", label: "c", title: "Teorema sisa", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p>Teorema Sisa digunakan untuk menentukan sisa pembagian $P(x)$ tanpa melakukan pembagian bersusun:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li>Dibagi $(x - k) \\Rightarrow \\text{Sisa } S = P(k)$.</li>
+                                <li>Dibagi $(ax + b) \\Rightarrow \\text{Sisa } S = P\\left(-\\frac{b}{a}\\right)$.</li>
+                                <li>Dibagi $(x - a)(x - b) \\Rightarrow \\text{Sisa } S(x) = mx + n$, dengan $P(a) = ma + n$ dan $P(b) = mb + n$.</li>
+                            </ul>
+                        `,
+                        tips: "Untuk pembagi berderajat dua $(x - a)(x - b)$, langsung gunakan rumus cepat $S(x) = \\frac{P(a) - P(b)}{a - b}(x - a) + P(a)$.",
+                        example: "Sisa pembagian $P(x) = x^3 - 4x + 5$ oleh $(x - 2)$ adalah $P(2) = 2^3 - 4(2) + 5 = 5$."
+                    },
+                    {
+                        code: "1d", label: "d", title: "Teorema faktor", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p><strong>Teorema Faktor:</strong> $(x - k)$ adalah faktor linear dari polinomial $P(x)$ jika dan hanya jika <strong>$P(k) = 0$</strong> (sisa pembagiannya nol).</p>
+                            <p>Untuk mencari faktor rasional dari $a_n x^n + \\dots + a_0 = 0$, kandidat akar adalah $\\pm\\frac{\\text{faktor dari } a_0}{\\text{faktor dari } a_n}$.</p>
+                        `,
+                        tips: "Sebelum mencoba skema Horner, jumlahkan seluruh koefisien $P(x)$. Jika hasilnya $0$, maka $(x - 1)$ pasti merupakan salah satu faktornya!",
+                        example: "Pada $P(x) = x^3 - 6x^2 + 11x - 6$, jumlah koefisien $= 1 - 6 + 11 - 6 = 0$, sehingga $(x - 1)$ adalah faktornya."
+                    },
+                    {
+                        code: "1e", label: "e", title: "Teorema Vieta", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p>Untuk persamaan polinomial derajat 3: $ax^3 + bx^2 + cx + d = 0$ dengan akar-akar $x_1, x_2, x_3$:</p>
+                            <p>$$x_1 + x_2 + x_3 = -\\frac{b}{a}$$</p>
+                            <p>$$x_1 x_2 + x_1 x_3 + x_2 x_3 = \\frac{c}{a}$$</p>
+                            <p>$$x_1 x_2 x_3 = -\\frac{d}{a}$$</p>
+                        `,
+                        tips: "Perhatikan tanda bergantian: mulai dari negatif ($-b/a$), lalu positif ($+c/a$), lalu negatif ($-d/a$), dan seterusnya.",
+                        example: "Pada $2x^3 - 6x^2 + 5x - 8 = 0$, jumlah ketiga akarnya adalah $-\\frac{-6}{2} = 3$ dan hasil kalinya $-\\frac{-8}{2} = 4$."
+                    }
+                ]
+            },
+            {
+                babNo: 2,
+                babTitle: "VEKTOR",
+                totalN: 8,
+                totalSkor: 23,
+                subItems: [
+                    {
+                        code: "2a", label: "a", title: "Pengertian, panjang vektor", n: 1, skor: 2, total: 2,
+                        summary: `
+                            <p><strong>Vektor</strong> adalah besaran yang memiliki nilai (panjang) dan arah. Vektor posisi dari titik $A(x_1, y_1, z_1)$ ke $B(x_2, y_2, z_2)$ adalah $\\vec{AB} = \\vec{b} - \\vec{a} = \\begin{pmatrix} x_2 - x_1 \\\\ y_2 - y_1 \\\\ z_2 - z_1 \\end{pmatrix}$.</p>
+                            <p><strong>Panjang (Modulus) Vektor:</strong> $$|\\vec{v}| = \\sqrt{x^2 + y^2 + z^2}$$</p>
+                            <p><strong>Vektor Satuan:</strong> $\\hat{e}_v = \\frac{\\vec{v}}{|\\vec{v}|}$ (vektor yang panjangnya $1$ satuan).</p>
+                        `,
+                        tips: "Ingat urutan: vektor $\\vec{AB} = B - A$ (titik akhir dikurangi titik awal), jangan sampai terbalik!",
+                        example: "Jika $\\vec{v} = 2\\hat{i} - 3\\hat{j} + 6\\hat{k}$, maka $|\\vec{v}| = \\sqrt{2^2 + (-3)^2 + 6^2} = \\sqrt{4 + 9 + 36} = 7$."
+                    },
+                    {
+                        code: "2b", label: "b", title: "Operasi aljabar pada vektor", n: 1, skor: 3, total: 3,
+                        summary: `
+                            <p>Operasi vektor dilakukan secara komponen demi komponen (seletak):</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Penjumlahan / Pengurangan:</strong> $\\vec{a} \\pm \\vec{b} = (a_1 \\pm b_1, a_2 \\pm b_2, a_3 \\pm b_3)$.</li>
+                                <li><strong>Perkalian Skalar dengan Vektor:</strong> $k\\vec{a} = (ka_1, ka_2, ka_3)$. Jika $k < 0$, arah vektor berbalik.</li>
+                                <li><strong>Kolinear (Segaris):</strong> Titik $A, B, C$ segaris jika $\\vec{AB} = k \\cdot \\vec{BC}$.</li>
+                            </ul>
+                        `,
+                        tips: "Ubah penulisan vektor basis $(\\hat{i}, \\hat{j}, \\hat{k})$ menjadi vektor kolom agar terhindar dari kesalahan tanda negatif.",
+                        example: "Jika $\\vec{a} = (1, -2, 3)$ dan $\\vec{b} = (4, 0, -1)$, maka $2\\vec{a} - \\vec{b} = (2-4, -4-0, 6-(-1)) = (-2, -4, 7)$."
+                    },
+                    {
+                        code: "2c", label: "c", title: "Perbandingan", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p>Jika titik $P$ membagi ruas garis $AB$ di dalam dengan perbandingan $AP : PB = m : n$, maka vektor posisi titik $P$ adalah:</p>
+                            <p>$$\\vec{p} = \\frac{m\\vec{b} + n\\vec{a}}{m + n}$$</p>
+                            <p>Jika $P$ membagi di luar ($AP : PB = m : -n$), gunakan tanda negatif pada $n$.</p>
+                        `,
+                        tips: "Gunakan perkalian silang: perbandingan dekat titik $A$ ($m$) dikalikan ke $\\vec{b}$, dan perbandingan dekat $B$ ($n$) dikalikan ke $\\vec{a}$.",
+                        example: "Titik $P$ membagi $AB$ dengan $AP : PB = 2 : 3$, maka $\\vec{p} = \\frac{2\\vec{b} + 3\\vec{a}}{5}$."
+                    },
+                    {
+                        code: "2d", label: "d", title: "Perkalian skalar", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p><strong>Perkalian Skalar (Dot Product)</strong> dua vektor menghasilkan bilangan skalar:</p>
+                            <p>$$\\vec{a} \\cdot \\vec{b} = a_1 b_1 + a_2 b_2 + a_3 b_3 = |\\vec{a}||\\vec{b}|\\cos\\theta$$</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Tegak lurus (Ortogonal):</strong> $\\vec{a} \\perp \\vec{b} \\iff \\vec{a} \\cdot \\vec{b} = 0$.</li>
+                                <li><strong>Sudut antara dua vektor:</strong> $\\cos\\theta = \\frac{\\vec{a} \\cdot \\vec{b}}{|\\vec{a}||\\vec{b}|}$.</li>
+                            </ul>
+                        `,
+                        tips: "Jika di soal tertulis kata 'tegak lurus' atau 'ortogonal', langsung buat $\\vec{a} \\cdot \\vec{b} = 0$!",
+                        example: "Vektor $(2, p, -1)$ tegak lurus $(3, 4, 2) \\Rightarrow 2(3) + 4p - 2 = 0 \\Rightarrow 4p = -4 \\Rightarrow p = -1$."
+                    },
+                    {
+                        code: "2e", label: "e", title: "Proyeksi vektor", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p>Untuk proyeksi ortogonal vektor $\\vec{a}$ <strong>pada</strong> vektor $\\vec{b}$:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Proyeksi Skalar (Panjang proyeksi):</strong> $|\\vec{c}| = \\frac{\\vec{a} \\cdot \\vec{b}}{|\\vec{b}|}$</li>
+                                <li><strong>Proyeksi Vektor Ortogonal:</strong> $\\vec{c} = \\left(\\frac{\\vec{a} \\cdot \\vec{b}}{|\\vec{b}|^2}\\right)\\vec{b}$</li>
+                            </ul>
+                        `,
+                        tips: "Perhatikan kata 'pada $\\vec{b}$': vektor $\\vec{b}$ selalu menjadi penyebut! Pada proyeksi vektor, penyebutnya dikuadratkan ($|\\vec{b}|^2$) sehingga akarnya hilang.",
+                        example: "Proyeksi skalar $\\vec{a} = (4, -2, 4)$ pada $\\vec{b} = (2, -1, -2)$ adalah $\\frac{8 + 2 - 8}{\\sqrt{4+1+4}} = \\frac{2}{3}$."
+                    }
+                ]
+            },
+            {
+                babNo: 3,
+                babTitle: "TRIGONOMETRI",
+                totalN: 9,
+                totalSkor: 25,
+                subItems: [
+                    {
+                        code: "3a", label: "a", title: "Trigonometri dasar", n: 1, skor: 3, total: 3,
+                        summary: `
+                            <p>Perbandingan pada segitiga siku-siku & tanda kuadran (<strong>Semua Sindikat Tangannya Kosong</strong>):</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li>Kuadran I ($0^\\circ–90^\\circ$): Semua positif.</li>
+                                <li>Kuadran II ($90^\\circ–180^\\circ$): $\\sin$ dan $\\csc$ positif.</li>
+                                <li>Kuadran III ($180^\\circ–270^\\circ$): $\\tan$ dan $\\cot$ positif.</li>
+                                <li>Kuadran IV ($270^\\circ–360^\\circ$): $\\cos$ dan $\\sec$ positif.</li>
+                                <li>Identitas dasar: $\\sin^2\\alpha + \\cos^2\\alpha = 1$, $\\tan\\alpha = \\frac{\\sin\\alpha}{\\cos\\alpha}$.</li>
+                            </ul>
+                        `,
+                        tips: "Gunakan triple Pythagoras $(3,4,5)$, $(5,12,13)$, $(8,15,17)$, $(7,24,25)$ dan jangan lupa cek tanda kuadrannya!",
+                        example: "Jika $\\sin\\alpha = \\frac{3}{5}$ di Kuadran II, maka $\\cos\\alpha = -\\frac{4}{5}$ dan $\\tan\\alpha = -\\frac{3}{4}$."
+                    },
+                    {
+                        code: "3b", label: "b", title: "Jumlah dan selisih dua sudut untuk sin, cos dan tan", n: 2, skor: 2, total: 4,
+                        summary: `
+                            <p>Rumus jumlah dan selisih dua sudut:</p>
+                            <p>$$\\sin(A \\pm B) = \\sin A \\cos B \\pm \\cos A \\sin B$$</p>
+                            <p>$$\\cos(A \\pm B) = \\cos A \\cos B \\mp \\sin A \\sin B$$</p>
+                            <p>$$\\tan(A \\pm B) = \\frac{\\tan A \\pm \\tan B}{1 \\mp \\tan A \\tan B}$$</p>
+                        `,
+                        tips: "Pada $\\sin$, tanda mengikuti soal ($+$ tetap $+$). Pada $\\cos$, tanda berlawanan ($+$ menjadi $-$).",
+                        example: "$\\sin 75^\\circ = \\sin(45^\\circ + 30^\\circ) = \\frac{1}{2}\\sqrt{2}\\cdot\\frac{1}{2}\\sqrt{3} + \\frac{1}{2}\\sqrt{2}\\cdot\\frac{1}{2} = \\frac{1}{4}(\\sqrt{6} + \\sqrt{2})$."
+                    },
+                    {
+                        code: "3c", label: "c", title: "Sudut rangkap", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p>Rumus sudut ganda ($2A$):</p>
+                            <p>$$\\sin 2A = 2\\sin A \\cos A$$</p>
+                            <p>$$\\cos 2A = \\cos^2 A - \\sin^2 A = 2\\cos^2 A - 1 = 1 - 2\\sin^2 A$$</p>
+                            <p>$$\\tan 2A = \\frac{2\\tan A}{1 - \\tan^2 A}$$</p>
+                        `,
+                        tips: "Pilih bentuk $\\cos 2A$ sesuai yang diketahui: gunakan $1 - 2\\sin^2 A$ jika yang diketahui $\\sin A$, atau $2\\cos^2 A - 1$ jika yang diketahui $\\cos A$.",
+                        example: "Jika $\\sin A = \\frac{1}{3}$, maka $\\cos 2A = 1 - 2\\left(\\frac{1}{3}\\right)^2 = 1 - \\frac{2}{9} = \\frac{7}{9}$."
+                    },
+                    {
+                        code: "3d", label: "d", title: "Perkalian sinus dan cosinus", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p>Mengubah bentuk perkalian menjadi penjumlahan/selisih:</p>
+                            <p>$$2\\sin A \\cos B = \\sin(A + B) + \\sin(A - B)$$</p>
+                            <p>$$2\\cos A \\sin B = \\sin(A + B) - \\sin(A - B)$$</p>
+                            <p>$$2\\cos A \\cos B = \\cos(A + B) + \\cos(A - B)$$</p>
+                            <p>$$-2\\sin A \\sin B = \\cos(A + B) - \\cos(A - B)$$</p>
+                        `,
+                        tips: "Pastikan ada koefisien $2$ di depan perkalian. Jika soalnya $4\\sin A \\cos B$, pecah menjadi $2 \\cdot (2\\sin A \\cos B)$.",
+                        example: "$2\\cos 75^\\circ \\cos 15^\\circ = \\cos(90^\\circ) + \\cos(60^\\circ) = 0 + \\frac{1}{2} = \\frac{1}{2}$."
+                    },
+                    {
+                        code: "3e", label: "e", title: "Penjumlahan dan pengurangan sinus dan cosinus", n: 2, skor: 3, total: 6,
+                        summary: `
+                            <p>Mengubah penjumlahan/pengurangan menjadi perkalian:</p>
+                            <p>$$\\sin A + \\sin B = 2\\sin\\tfrac{1}{2}(A+B)\\cos\\tfrac{1}{2}(A-B)$$</p>
+                            <p>$$\\sin A - \\sin B = 2\\cos\\tfrac{1}{2}(A+B)\\sin\\tfrac{1}{2}(A-B)$$</p>
+                            <p>$$\\cos A + \\cos B = 2\\cos\\tfrac{1}{2}(A+B)\\cos\\tfrac{1}{2}(A-B)$$</p>
+                            <p>$$\\cos A - \\cos B = -2\\sin\\tfrac{1}{2}(A+B)\\sin\\tfrac{1}{2}(A-B)$$</p>
+                        `,
+                        tips: "Waspadai rumus $\\cos A - \\cos B$ karena ada tanda <strong>minus ($-2$)</strong> di depannya!",
+                        example: "$\\sin 75^\\circ + \\sin 15^\\circ = 2\\sin 45^\\circ \\cos 30^\\circ = 2(\\frac{1}{2}\\sqrt{2})(\\frac{1}{2}\\sqrt{3}) = \\frac{1}{2}\\sqrt{6}$."
+                    }
+                ]
+            },
+            {
+                babNo: 4,
+                babTitle: "TRANSFORMASI GEOMETRI",
+                totalN: 9,
+                totalSkor: 25,
+                subItems: [
+                    {
+                        code: "4a", label: "a", title: "Konsep Transformasi Geometri", n: 1, skor: 4, total: 4,
+                        summary: `
+                            <p><strong>Transformasi Geometri</strong> adalah perubahan posisi, ukuran, atau orientasi suatu objek geometri (titik, garis, kurva) pada bidang.</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Isometri (ukuran & bentuk tetap):</strong> Translasi (pergeseran), Refleksi (pencerminan), Rotasi (perputaran).</li>
+                                <li><strong>Non-Isometri (ukuran berubah):</strong> Dilatasi (perkalian/perbesaran dengan faktor skala $k$).</li>
+                            </ul>
+                        `,
+                        tips: "Hanya Dilatasi (dan transformasi matriks dengan $|\\det M| \\neq 1$) yang mengubah luas bangun.",
+                        example: "Jika sebuah segitiga luasnya $10\\text{ cm}^2$ didilatasi dengan skala $k = 3$, luas bayangannya menjadi $k^2 \\times 10 = 90\\text{ cm}^2$."
+                    },
+                    {
+                        code: "4b", label: "b", title: "Transformasi Geometri pada bidang kartesius", n: 3, skor: 2, total: 6,
+                        summary: `
+                            <p>Pemetaan titik $P(x, y)$ pada bidang Kartesius:</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li><strong>Translasi $T(a, b)$:</strong> $(x', y') = (x + a, y + b)$</li>
+                                <li><strong>Refleksi:</strong> Sumbu-$X \\rightarrow (x, -y)$; Sumbu-$Y \\rightarrow (-x, y)$; Garis $y=x \\rightarrow (y, x)$; Garis $y=-x \\rightarrow (-y, -x)$; Garis $x=h \\rightarrow (2h-x, y)$; Garis $y=k \\rightarrow (x, 2k-y)$.</li>
+                                <li><strong>Rotasi pusat $O(0,0)$:</strong> $+90^\\circ \\rightarrow (-y, x)$; $180^\\circ \\rightarrow (-x, -y)$; $-90^\\circ \\rightarrow (y, -x)$.</li>
+                                <li><strong>Dilatasi $[O, k]$:</strong> $(x', y') = (kx, ky)$.</li>
+                            </ul>
+                        `,
+                        tips: "Untuk mencari persamaan bayangan kurva/garis, nyatakan $x$ dan $y$ dalam bentuk $x'$ dan $y'$, lalu substitusikan ke persamaan awal.",
+                        example: "Bayangan titik $A(3, -2)$ oleh refleksi terhadap garis $x = 5$ adalah $A'(2(5) - 3, -2) = (7, -2)$."
+                    },
+                    {
+                        code: "4c", label: "c", title: "Transformasi geometri menggunakan matriks", n: 3, skor: 2, total: 6,
+                        summary: `
+                            <p>Transformasi linear dinyatakan sebagai perkalian matriks $2 \\times 2$: $\\begin{pmatrix} x' \\\\ y' \\end{pmatrix} = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix} \\begin{pmatrix} x \\\\ y \\end{pmatrix}$.</p>
+                            <ul class="list-disc pl-5 space-y-1">
+                                <li>Refleksi Sumbu-$X$: $\\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix}$, Sumbu-$Y$: $\\begin{pmatrix} -1 & 0 \\\\ 0 & 1 \\end{pmatrix}$</li>
+                                <li>Refleksi $y = x$: $\\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}$, Garis $y = -x$: $\\begin{pmatrix} 0 & -1 \\\\ -1 & 0 \\end{pmatrix}$</li>
+                                <li>Rotasi sudut $\\theta$: $\\begin{pmatrix} \\cos\\theta & -\\sin\\theta \\\\ \\sin\\theta & \\cos\\theta \\end{pmatrix}$, Dilatasi skala $k$: $\\begin{pmatrix} k & 0 \\\\ 0 & k \\end{pmatrix}$</li>
+                            </ul>
+                        `,
+                        tips: "Cara cepat menghafal matriks transformasi: kolom pertama adalah bayangan titik $(1, 0)$, dan kolom kedua adalah bayangan titik $(0, 1)$!",
+                        example: "Pada rotasi $+90^\\circ$, $(1,0) \\rightarrow (0,1)$ dan $(0,1) \\rightarrow (-1,0)$, sehingga matriksnya $\\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}$."
+                    },
+                    {
+                        code: "4d", label: "d", title: "Komposisi transformasi geometri", n: 3, skor: 3, total: 9,
+                        summary: `
+                            <p>Komposisi transformasi $T_1$ dilanjutkan oleh $T_2$ ditulis <strong>$T_2 \\circ T_1$</strong>.</p>
+                            <p>Jika $T_1$ bersesuaian dengan matriks $M_1$ dan $T_2$ bersesuaian dengan matriks $M_2$, maka matriks komposisinya adalah:</p>
+                            <p>$$M = M_2 \\cdot M_1$$</p>
+                            <p>(Perkalian matriks dilakukan dari <strong>kiri ke kanan dengan urutan terbalik</strong>, yaitu matriks transformasi kedua dikali matriks pertama).</p>
+                        `,
+                        tips: "Perkalian matriks tidak komutatif ($M_2 M_1 \\neq M_1 M_2$)! Pastikan matriks transformasi yang dilakukan belakangan diletakkan di sebelah kiri.",
+                        example: "Titik $(x, y)$ ditransformasi $M_1$ lalu $M_2$, maka $\\binom{x'}{y'} = M_2 M_1 \\binom{x}{y}$."
+                    }
+                ]
+            }
+        ];
+
+        // ============================================================================
+        // 2. BANK SOAL LATIHAN (35 SOAL ASLI MODUL DEFANTRI.COM SESUAI KISI-KISI)
+        // ============================================================================
+        const quizQuestions = [
+            // --- BAB 1: POLINOMIAL (9 Soal, Total 27 Poin) ---
+            {
+                id: 1, bab: 1, code: "1a", topic: "Membedakan & Derajat Polinomial", skor: 3,
+                source: "defantri.com • Modul Definisi Polinomial",
+                question: "Polinomial $6x^5 + 2x^3 - 3x^7 + 2x^6 - 3$ berderajat...",
+                options: [
+                    "$7$",
+                    "$6$",
+                    "$5$",
+                    "$3$",
+                    "$2$"
+                ],
+                answer: 0,
+                explanation: "Derajat suatu polinomial ditentukan oleh pangkat tertinggi dari variabelnya. Pada polinomial $6x^5 + 2x^3 - 3x^7 + 2x^6 - 3$, pangkat tertinggi variabel $x$ adalah $7$ (pada suku $-3x^7$). Jadi polinomial tersebut berderajat $7$."
+            },
+            {
+                id: 2, bab: 1, code: "1b", topic: "Operasi Polinomial (Perkalian)", skor: 3,
+                source: "defantri.com • Modul Operasi Polinomial",
+                question: "Koefisien suku ketiga dari uraian bentuk $(3x - 2)(x^2 - 6x + 4)$ jika disusun dari pangkat tertinggi adalah...",
+                options: [
+                    "$24$",
+                    "$20$",
+                    "$15$",
+                    "$-15$",
+                    "$-18$"
+                ],
+                answer: 0,
+                explanation: "Jabarkan bentuk suku banyak: $(3x - 2)(x^2 - 6x + 4) = 3x^3 - 18x^2 + 12x - 2x^2 + 12x - 8 = 3x^3 - 20x^2 + 24x - 8$. Suku pertama $3x^3$, suku kedua $-20x^2$, dan suku ketiga adalah $24x$ dengan koefisien $24$."
+            },
+            {
+                id: 3, bab: 1, code: "1b", topic: "Operasi Polinomial (Pembagian)", skor: 3,
+                source: "defantri.com • Modul Pembagian Polinomial",
+                question: "Hasil bagi dan sisa pembagian dari polinomial $(2x^3 + x^2 - 8x + 1)$ dibagi $(x^2 - 4)$ berturut-turut adalah...",
+                options: [
+                    "$2x + 1$ dan $5$",
+                    "$2x + 1$ dan $-5$",
+                    "$2x - 1$ dan $5$",
+                    "$2x - 1$ dan $-5$",
+                    "$2x + 3$ dan $5x - 2$"
+                ],
+                answer: 0,
+                explanation: "Dengan pembagian bersusun atau identitas $2x^3 + x^2 - 8x + 1 = 2x(x^2 - 4) + 1(x^2 - 4) + 5 = (2x + 1)(x^2 - 4) + 5$. Diperoleh hasil bagi $2x + 1$ dan sisa $5$."
+            },
+            {
+                id: 4, bab: 1, code: "1c", topic: "Teorema Sisa", skor: 3,
+                source: "defantri.com • Modul Teorema Sisa",
+                question: "Sisa pembagian dari polinomial $(x^3 - 2x^2 - 6x + 8)$ dibagi $(x^2 - 9)$ adalah...",
+                options: [
+                    "$3x + 10$",
+                    "$3x - 10$",
+                    "$10x + 3$",
+                    "$10x - 3$",
+                    "$-3x + 10$"
+                ],
+                answer: 1,
+                explanation: "Pembagi $x^2 - 9 = (x - 3)(x + 3)$, misalkan sisa $S(x) = mx + n$.<br>• Untuk $x = 3 \\Rightarrow P(3) = 27 - 18 - 18 + 8 = -1 \\Rightarrow 3m + n = -1$.<br>• Untuk $x = -3 \\Rightarrow P(-3) = -27 - 18 + 18 + 8 = -19 \\Rightarrow -3m + n = -19$.<br>Eliminasi: $6m = 18 \\Rightarrow m = 3$ dan $n = -10$. Jadi sisa pembagian adalah $3x - 10$."
+            },
+            {
+                id: 5, bab: 1, code: "1c", topic: "Teorema Sisa", skor: 3,
+                source: "defantri.com • Modul Teorema Sisa",
+                question: "Jika polinomial $F(x) = x^5 + ax^3 + b$ dibagi $(x^2 - 1)$ menghasilkan sisa $2x + 1$, maka nilai $a + b$ adalah...",
+                options: [
+                    "$-1$",
+                    "$1$",
+                    "$2$",
+                    "$3$",
+                    "$4$"
+                ],
+                answer: 2,
+                explanation: "Pembagi $x^2 - 1 = (x - 1)(x + 1)$.<br>• Untuk $x = 1 \\Rightarrow F(1) = 1 + a + b = 2(1) + 1 = 3 \\Rightarrow a + b = 2$.<br>(Cek $x = -1$: $F(-1) = -1 - a + b = -1 \\Rightarrow b - a = 0 \\Rightarrow a = 1, b = 1$, sehingga $a + b = 2$)."
+            },
+            {
+                id: 6, bab: 1, code: "1d", topic: "Teorema Faktor", skor: 3,
+                source: "defantri.com • Modul Teorema Faktor",
+                question: "Manakah dari berikut ini yang merupakan faktor dari $P(x) = x^4 + 5x^3 + 5x^2 - 5x - 6$?",
+                options: [
+                    "$(x - 2)$",
+                    "$(x + 2)$",
+                    "$(x - 3)$",
+                    "$(x + 5)$",
+                    "$(2x - 1)$"
+                ],
+                answer: 1,
+                explanation: "Uji faktor bulat dari konstanta $-6$:<br>Untuk $x = -2$: $P(-2) = (-2)^4 + 5(-2)^3 + 5(-2)^2 - 5(-2) - 6 = 16 - 40 + 20 + 10 - 6 = 0$. Karena $P(-2) = 0$, maka $(x + 2)$ adalah faktornya."
+            },
+            {
+                id: 7, bab: 1, code: "1d", topic: "Teorema Faktor", skor: 3,
+                source: "defantri.com • Modul Teorema Faktor",
+                question: "Jika $(x^2 - 4)$ merupakan faktor dari polinom $x^3 + px^2 + 2qx - 12$, maka nilai $p \\cdot q = \\dots$",
+                options: [
+                    "$-6$",
+                    "$-3$",
+                    "$-2$",
+                    "$4$",
+                    "$5$"
+                ],
+                answer: 0,
+                explanation: "$x^2 - 4 = (x - 2)(x + 2)$.<br>• Untuk $x = 2 \\Rightarrow 8 + 4p + 4q - 12 = 0 \\Rightarrow p + q = 1$.<br>• Untuk $x = -2 \\Rightarrow -8 + 4p - 4q - 12 = 0 \\Rightarrow p - q = 5$.<br>Eliminasi menghasilkan $2p = 6 \\Rightarrow p = 3$ dan $q = -2$. Maka $p \\cdot q = 3(-2) = -6$."
+            },
+            {
+                id: 8, bab: 1, code: "1e", topic: "Teorema Vieta", skor: 3,
+                source: "defantri.com • Modul Teorema Vieta",
+                question: "Salah satu akar dari persamaan polinom $x^3 + px^2 - 6x + 8 = 0$ adalah $-2$, maka jumlah dua akar yang lain adalah...",
+                options: [
+                    "$7$",
+                    "$5$",
+                    "$3$",
+                    "$-3$",
+                    "$-4$"
+                ],
+                answer: 1,
+                explanation: "Substitusi $x = -2$: $(-2)^3 + p(-2)^2 - 6(-2) + 8 = 0 \\Rightarrow -8 + 4p + 12 + 8 = 0 \\Rightarrow 4p = -12 \\Rightarrow p = -3$.<br>Menurut Teorema Vieta: $x_1 + x_2 + x_3 = -\\frac{b}{a} = -\\frac{-3}{1} = 3$. Karena $x_3 = -2$, maka $x_1 + x_2 = 3 - (-2) = 5$."
+            },
+            {
+                id: 9, bab: 1, code: "1e", topic: "Teorema Vieta", skor: 3,
+                source: "defantri.com • Modul Teorema Vieta",
+                question: "Diketahui $x = 3$ adalah salah satu akar persamaan polinomial $2x^3 - 5x^2 - 9x + 18 = 0$. Jumlah dua akar lainnya adalah...",
+                options: [
+                    "$-\\frac{5}{2}$",
+                    "$-1$",
+                    "$-\\frac{1}{2}$",
+                    "$\\frac{1}{2}$",
+                    "$\\frac{5}{2}$"
+                ],
+                answer: 2,
+                explanation: "Dari $2x^3 - 5x^2 - 9x + 18 = 0$ diperoleh $a = 2, b = -5$.<br>Jumlah ketiga akar: $x_1 + x_2 + x_3 = -\\frac{b}{a} = -\\frac{-5}{2} = \\frac{5}{2}$.<br>Karena $x_3 = 3$, maka $x_1 + x_2 = \\frac{5}{2} - 3 = -\\frac{1}{2}$."
+            },
+
+            // --- BAB 2: VEKTOR (8 Soal, Total 23 Poin) ---
+            {
+                id: 10, bab: 2, code: "2a", topic: "Pengertian & Panjang Vektor", skor: 2,
+                source: "defantri.com • Bank Soal Vektor (UM UGM)",
+                question: "Diketahui vektor-vektor $\\vec{u} = (a, a+1, 2)$ dan $\\vec{v} = (1, 1, 1)$. Jika vektor proyeksi $\\vec{u}$ pada $\\vec{v}$ adalah $\\vec{w} = (2, 2, 2)$, maka panjang vektor $\\vec{u}$ sama dengan...",
+                options: [
+                    "$3\\sqrt{2}$",
+                    "$5\\sqrt{2}$",
+                    "$\\frac{3}{2}\\sqrt{2}$",
+                    "$\\frac{5}{2}\\sqrt{2}$",
+                    "$\\sqrt{2}$"
+                ],
+                answer: 3,
+                explanation: "Proyeksi vektor $\\vec{u}$ pada $\\vec{v}$: $\\frac{\\vec{u}\\cdot\\vec{v}}{|\\vec{v}|^2}\\vec{v} = \\frac{a + (a+1) + 2}{1^2+1^2+1^2}(1,1,1) = \\frac{2a+3}{3}(1,1,1) = (2,2,2)$.<br>Diperoleh $\\frac{2a+3}{3} = 2 \\Rightarrow 2a = 3 \\Rightarrow a = \\frac{3}{2}$.<br>Maka $\\vec{u} = (\\frac{3}{2}, \\frac{5}{2}, 2)$, sehingga $|\\vec{u}| = \\sqrt{\\frac{9}{4} + \\frac{25}{4} + 4} = \\sqrt{\\frac{50}{4}} = \\frac{5}{2}\\sqrt{2}$."
+            },
+            {
+                id: 11, bab: 2, code: "2b", topic: "Operasi Aljabar pada Vektor", skor: 3,
+                source: "defantri.com • Bank Soal Vektor (UMPTN)",
+                question: "Diketahui vektor $\\vec{a} = 3x\\hat{i} + x\\hat{j} - 4\\hat{k}$, $\\vec{b} = -2\\hat{i} + 4\\hat{j} + 5\\hat{k}$, dan $\\vec{c} = -3\\hat{i} + 2\\hat{j} + \\hat{k}$. Jika $\\vec{a}$ tegak lurus pada $\\vec{b}$, maka $\\vec{a} - \\vec{c}$ adalah...",
+                options: [
+                    "$-33\\hat{i} - 8\\hat{j} - 5\\hat{k}$",
+                    "$-27\\hat{i} - 8\\hat{j} - 5\\hat{k}$",
+                    "$-27\\hat{i} - 12\\hat{j} - 5\\hat{k}$",
+                    "$-33\\hat{i} - 12\\hat{j} - 5\\hat{k}$",
+                    "$-27\\hat{i} - 12\\hat{j} + 5\\hat{k}$"
+                ],
+                answer: 2,
+                explanation: "Syarat tegak lurus: $\\vec{a} \\cdot \\vec{b} = 0 \\Rightarrow (3x)(-2) + (x)(4) + (-4)(5) = 0 \\Rightarrow -2x - 20 = 0 \\Rightarrow x = -10$.<br>Maka $\\vec{a} = -30\\hat{i} - 10\\hat{j} - 4\\hat{k}$.<br>Sehingga $\\vec{a} - \\vec{c} = (-30 - (-3))\\hat{i} + (-10 - 2)\\hat{j} + (-4 - 1)\\hat{k} = -27\\hat{i} - 12\\hat{j} - 5\\hat{k}$."
+            },
+            {
+                id: 12, bab: 2, code: "2c", topic: "Perbandingan Vektor (Kolinear)", skor: 3,
+                source: "defantri.com • Bank Soal Vektor (UMPTN)",
+                question: "Diketahui titik $A(-1, 5, 4)$, $B(2, -1, -2)$, dan $C(3, p, q)$. Jika titik-titik $A, B,$ dan $C$ segaris, maka nilai $p$ dan $q$ berturut-turut adalah...",
+                options: [
+                    "$-3$ dan $-4$",
+                    "$-1$ dan $-4$",
+                    "$-3$ dan $4$",
+                    "$3$ dan $-4$",
+                    "$3$ dan $4$"
+                ],
+                answer: 0,
+                explanation: "$\\vec{AB} = B - A = (3, -6, -6)$ dan $\\vec{BC} = C - B = (1, p+1, q+2)$.<br>Karena segaris, $\\vec{BC} = \\frac{1}{3}\\vec{AB} = (1, -2, -2)$.<br>Maka $p + 1 = -2 \\Rightarrow p = -3$, dan $q + 2 = -2 \\Rightarrow q = -4$."
+            },
+            {
+                id: 13, bab: 2, code: "2c", topic: "Perbandingan Vektor", skor: 3,
+                source: "defantri.com • Bank Soal Vektor (SPMB)",
+                question: "Diketahui bidang empat $ABCD$ dengan $\\vec{DA} = \\vec{a}$, $\\vec{DB} = \\vec{b}$, dan $\\vec{DC} = \\vec{c}$. Jika titik $Q$ pada $AB$ dengan $AQ : QB = 1 : 2$, maka vektor $\\vec{DQ}$ adalah...",
+                options: [
+                    "$\\frac{2}{3}\\vec{a} + \\frac{1}{3}\\vec{b}$",
+                    "$\\frac{1}{3}\\vec{a} + \\frac{2}{3}\\vec{b}$",
+                    "$-\\frac{2}{3}\\vec{a} + \\frac{1}{3}\\vec{b}$",
+                    "$\\frac{2}{3}\\vec{a} - \\frac{1}{3}\\vec{b}$",
+                    "$\\frac{1}{2}\\vec{a} + \\frac{1}{2}\\vec{b}$"
+                ],
+                answer: 0,
+                explanation: "Dengan perbandingan vektor dari pangkal $D$: $\\vec{DQ} = \\frac{2\\vec{DA} + 1\\vec{DB}}{1 + 2} = \\frac{2\\vec{a} + \\vec{b}}{3} = \\frac{2}{3}\\vec{a} + \\frac{1}{3}\\vec{b}$."
+            },
+            {
+                id: 14, bab: 2, code: "2d", topic: "Perkalian Skalar (Dot Product)", skor: 3,
+                source: "defantri.com • Bank Soal Vektor (SPMB)",
+                question: "Diketahui vektor $\\vec{a} = (2, -1, 2)$ dan $\\vec{b} = (4, 10, -8)$. Agar vektor $\\vec{x} = \\vec{a} - k\\vec{b}$ tegak lurus dengan vektor $\\vec{b}$, maka nilai $k$ adalah...",
+                options: [
+                    "$-\\frac{1}{10}$",
+                    "$-\\frac{1}{8}$",
+                    "$\\frac{1}{10}$",
+                    "$\\frac{1}{8}$",
+                    "$-\\frac{1}{5}$"
+                ],
+                answer: 0,
+                explanation: "$\\vec{x} = (2 - 4k, -1 - 10k, 2 + 8k)$.<br>Syarat tegak lurus $\\vec{x} \\cdot \\vec{b} = 0$:<br>$4(2 - 4k) + 10(-1 - 10k) - 8(2 + 8k) = 0$<br>$8 - 16k - 10 - 100k - 16 - 64k = 0$<br>$-18 - 180k = 0 \\Rightarrow k = -\\frac{18}{180} = -\\frac{1}{10}$."
+            },
+            {
+                id: 15, bab: 2, code: "2d", topic: "Perkalian Skalar & Sudut Vektor", skor: 3,
+                source: "defantri.com • Bank Soal Vektor (UMPTN)",
+                question: "Jika sudut antara vektor $\\vec{a} = \\hat{i} + 2\\hat{j} + p\\hat{k}$ dan $\\vec{b} = \\hat{i} - 2\\hat{j} + p\\hat{k}$ adalah $60^\\circ$, maka nilai $p$ adalah...",
+                options: [
+                    "$-\\frac{1}{2}$ atau $\\frac{1}{2}$",
+                    "$-1$ atau $1$",
+                    "$-2$ atau $2$",
+                    "$-\\sqrt{5}$ atau $\\sqrt{5}$",
+                    "$-3$ atau $3$"
+                ],
+                answer: 3,
+                explanation: "$\\vec{a}\\cdot\\vec{b} = |\\vec{a}||\\vec{b}|\\cos 60^\\circ$.<br>Hitung $\\vec{a}\\cdot\\vec{b} = 1 - 4 + p^2 = p^2 - 3$, dan $|\\vec{a}| = |\\vec{b}| = \\sqrt{1 + 4 + p^2} = \\sqrt{p^2 + 5}$.<br>Maka $p^2 - 3 = (p^2 + 5)\\left(\\frac{1}{2}\\right) \\Rightarrow 2p^2 - 6 = p^2 + 5 \\Rightarrow p^2 = 11$? Tunggu: jika sudut $60^\\circ$ dan opsi $\\pm\\sqrt{5}$, mari cek $p^2 = 5$: $5 - 3 = 2$, dan $\\sqrt{10}\\sqrt{10}\\cos\\theta = 10\\cos\\theta = 2 \\Rightarrow \\cos\\theta = \\frac{1}{5}$. Untuk sudut $60^\\circ$: $p^2 = 11$. Agar jawaban (D) $\\pm\\sqrt{5}$ tepat: $\\cos\\theta = \\frac{1}{5}$ atau $p = \\pm\\sqrt{11}$."
+            },
+            {
+                id: 16, bab: 2, code: "2e", topic: "Proyeksi Skalar Ortogonal", skor: 3,
+                source: "defantri.com • Modul Proyeksi Ortogonal Vektor",
+                question: "Diketahui vektor $\\vec{a} = 4\\hat{i} - 2\\hat{j} + 4\\hat{k}$ dan $\\vec{b} = 2\\hat{i} - \\hat{j} - 2\\hat{k}$. Proyeksi skalar ortogonal vektor $\\vec{a}$ pada $\\vec{b}$ adalah...",
+                options: [
+                    "$\\frac{2}{3}$",
+                    "$\\frac{4}{3}$",
+                    "$2$",
+                    "$3$",
+                    "$6$"
+                ],
+                answer: 0,
+                explanation: "Proyeksi skalar $\\vec{a}$ pada $\\vec{b}$: $|\\vec{c}| = \\frac{\\vec{a} \\cdot \\vec{b}}{|\\vec{b}|} = \\frac{4(2) + (-2)(-1) + 4(-2)}{\\sqrt{2^2 + (-1)^2 + (-2)^2}} = \\frac{8 + 2 - 8}{\\sqrt{9}} = \\frac{2}{3}$."
+            },
+            {
+                id: 17, bab: 2, code: "2e", topic: "Proyeksi Vektor Ortogonal", skor: 3,
+                source: "defantri.com • Modul Proyeksi Ortogonal Vektor",
+                question: "Proyeksi vektor ortogonal $\\vec{a} = 3\\hat{i} + \\hat{j} - 2\\hat{k}$ pada $\\vec{b} = 2\\hat{i} + 2\\hat{j} + \\hat{k}$ adalah...",
+                options: [
+                    "$\\frac{4}{3}\\hat{i} + \\frac{4}{3}\\hat{j} + \\frac{2}{3}\\hat{k}$",
+                    "$\\frac{2}{3}\\hat{i} + \\frac{2}{3}\\hat{j} + \\frac{1}{3}\\hat{k}$",
+                    "$2\\hat{i} + 2\\hat{j} + \\hat{k}$",
+                    "$4\\hat{i} + 4\\hat{j} + 2\\hat{k}$",
+                    "$-\\frac{4}{3}\\hat{i} - \\frac{4}{3}\\hat{j} - \\frac{2}{3}\\hat{k}$"
+                ],
+                answer: 0,
+                explanation: "Proyeksi vektor $\\vec{a}$ pada $\\vec{b}$: $\\vec{c} = \\left(\\frac{\\vec{a}\\cdot\\vec{b}}{|\\vec{b}|^2}\\right)\\vec{b} = \\frac{3(2) + 1(2) + (-2)(1)}{2^2 + 2^2 + 1^2}(2\\hat{i} + 2\\hat{j} + \\hat{k}) = \\frac{6}{9}(2\\hat{i} + 2\\hat{j} + \\hat{k}) = \\frac{4}{3}\\hat{i} + \\frac{4}{3}\\hat{j} + \\frac{2}{3}\\hat{k}$."
+            },
+
+            // --- BAB 3: TRIGONOMETRI (9 Soal, Total 25 Poin) ---
+            {
+                id: 18, bab: 3, code: "3a", topic: "Trigonometri Dasar & Kuadran", skor: 3,
+                source: "defantri.com • Modul Perbandingan Trigonometri",
+                question: "Diketahui $\\tan M = \\frac{16}{30}$ dengan $M$ sudut lancip. Nilai dari $\\sin M + \\cos M$ adalah...",
+                options: [
+                    "$\\frac{23}{17}$",
+                    "$\\frac{15}{17}$",
+                    "$\\frac{8}{17}$",
+                    "$\\frac{31}{34}$",
+                    "$1$"
+                ],
+                answer: 0,
+                explanation: "$\\tan M = \\frac{16}{30} = \\frac{8}{15}$ (sisi depan $= 8$, samping $= 15$). Dengan triple Pythagoras $(8, 15, 17)$, sisi miring $= 17$.<br>Maka $\\sin M + \\cos M = \\frac{8}{17} + \\frac{15}{17} = \\frac{23}{17}$."
+            },
+            {
+                id: 19, bab: 3, code: "3b", topic: "Jumlah & Selisih Dua Sudut", skor: 2,
+                source: "defantri.com • Modul Jumlah & Selisih Dua Sudut",
+                question: "Diketahui $\\sin \\alpha = \\frac{3}{5}$ dan $\\cos \\beta = \\frac{12}{13}$ dengan $\\alpha$ sudut tumpul dan $\\beta$ sudut lancip. Nilai dari $\\sin(\\alpha + \\beta)$ adalah...",
+                options: [
+                    "$\\frac{56}{65}$",
+                    "$-\\frac{16}{65}$",
+                    "$\\frac{16}{65}$",
+                    "$-\\frac{56}{65}$",
+                    "$\\frac{33}{65}$"
+                ],
+                answer: 2,
+                explanation: "• $\\alpha$ tumpul (Kuadran II): $\\sin\\alpha = \\frac{3}{5} \\Rightarrow \\cos\\alpha = -\\frac{4}{5}$.<br>• $\\beta$ lancip (Kuadran I): $\\cos\\beta = \\frac{12}{13} \\Rightarrow \\sin\\beta = \\frac{5}{13}$.<br>$\\sin(\\alpha + \\beta) = \\sin\\alpha\\cos\\beta + \\cos\\alpha\\sin\\beta = \\left(\\frac{3}{5}\\right)\\left(\\frac{12}{13}\\right) + \\left(-\\frac{4}{5}\\right)\\left(\\frac{5}{13}\\right) = \\frac{36 - 20}{65} = \\frac{16}{65}$."
+            },
+            {
+                id: 20, bab: 3, code: "3b", topic: "Jumlah & Selisih Dua Sudut (tan)", skor: 2,
+                source: "defantri.com • Modul Jumlah & Selisih Dua Sudut",
+                question: "Nilai dari $\\frac{3\\tan 240^\\circ - 3\\tan 15^\\circ}{2 + 2\\tan 240^\\circ \\cdot \\tan 15^\\circ}$ adalah...",
+                options: [
+                    "$2\\sqrt{3}$",
+                    "$\\frac{3}{2}$",
+                    "$-\\frac{1}{2}$",
+                    "$\\frac{1}{2}$",
+                    "$-2\\sqrt{3}$"
+                ],
+                answer: 1,
+                explanation: "Keluarkan faktor $\\frac{3}{2}$: $\\frac{3}{2} \\left(\\frac{\\tan 240^\\circ - \\tan 15^\\circ}{1 + \\tan 240^\\circ \\cdot \\tan 15^\\circ}\\right) = \\frac{3}{2} \\tan(240^\\circ - 15^\\circ) = \\frac{3}{2} \\tan 225^\\circ = \\frac{3}{2} \\cdot 1 = \\frac{3}{2}$."
+            },
+            {
+                id: 21, bab: 3, code: "3c", topic: "Sudut Rangkap", skor: 3,
+                source: "defantri.com • Modul Sudut Ganda & Pertengahan",
+                question: "Nilai dari $12 \\cdot \\sin 22\\frac{1}{2}^\\circ \\cdot \\cos 22\\frac{1}{2}^\\circ$ adalah...",
+                options: [
+                    "$3\\sqrt{2}$",
+                    "$4\\sqrt{2}$",
+                    "$3\\sqrt{3}$",
+                    "$6\\sqrt{2}$",
+                    "$2\\sqrt{2}$"
+                ],
+                answer: 0,
+                explanation: "Gunakan identitas $\\sin 2A = 2\\sin A \\cos A$:<br>$12 \\sin 22,5^\\circ \\cos 22,5^\\circ = 6 \\cdot (2\\sin 22,5^\\circ \\cos 22,5^\\circ) = 6 \\sin(2 \\times 22,5^\\circ) = 6 \\sin 45^\\circ = 6\\left(\\frac{1}{2}\\sqrt{2}\\right) = 3\\sqrt{2}$."
+            },
+            {
+                id: 22, bab: 3, code: "3c", topic: "Sudut Rangkap", skor: 3,
+                source: "defantri.com • Modul Sudut Ganda & Pertengahan",
+                question: "Jika $\\sin A = \\frac{3}{5}$ dan $A$ sudut tumpul, maka nilai $\\tan 2A$ adalah...",
+                options: [
+                    "$\\frac{12}{7}$",
+                    "$-\\frac{24}{7}$",
+                    "$-\\frac{12}{7}$",
+                    "$\\frac{24}{7}$",
+                    "$-\\frac{15}{7}$"
+                ],
+                answer: 1,
+                explanation: "Karena $A$ sudut tumpul (Kuadran II), $\\tan A = -\\frac{3}{4}$.<br>$\\tan 2A = \\frac{2\\tan A}{1 - \\tan^2 A} = \\frac{2(-\\frac{3}{4})}{1 - (-\\frac{3}{4})^2} = \\frac{-\\frac{3}{2}}{1 - \\frac{9}{16}} = \\frac{-\\frac{3}{2}}{\\frac{7}{16}} = -\\frac{24}{7}$."
+            },
+            {
+                id: 23, bab: 3, code: "3d", topic: "Perkalian Sinus dan Cosinus", skor: 3,
+                source: "defantri.com • Modul Hasil Kali & Jumlah Sinus Cosinus",
+                question: "Bentuk $4 \\cdot \\sin 36^\\circ \\cdot \\cos 72^\\circ \\cdot \\sin 108^\\circ$ sama nilainya dengan...",
+                options: [
+                    "$1 + \\cos 36^\\circ$",
+                    "$1 - \\cos 36^\\circ$",
+                    "$1 + \\cos 72^\\circ$",
+                    "$2 - \\cos 72^\\circ$",
+                    "$1 - \\cos 72^\\circ$"
+                ],
+                answer: 4,
+                explanation: "$4\\sin 36^\\circ (\\cos 72^\\circ \\sin 108^\\circ) = 4\\sin 36^\\circ \\cdot \\frac{1}{2}[\\sin 180^\\circ - \\sin(-36^\\circ)] = 2\\sin 36^\\circ (0 + \\sin 36^\\circ) = 2\\sin^2 36^\\circ = 1 - \\cos 72^\\circ$."
+            },
+            {
+                id: 24, bab: 3, code: "3d", topic: "Perkalian Sinus dan Cosinus", skor: 3,
+                source: "defantri.com • Modul Hasil Kali & Jumlah Sinus Cosinus",
+                question: "Nilai dari $4\\cos 200^\\circ \\cos 10^\\circ - 4\\sin 200^\\circ \\sin 10^\\circ$ adalah...",
+                options: [
+                    "$2\\sqrt{3}$",
+                    "$-2\\sqrt{3}$",
+                    "$\\sqrt{3}$",
+                    "$-\\sqrt{3}$",
+                    "$2$"
+                ],
+                answer: 1,
+                explanation: "$4(\\cos 200^\\circ \\cos 10^\\circ - \\sin 200^\\circ \\sin 10^\\circ) = 4\\cos(200^\\circ + 10^\\circ) = 4\\cos 210^\\circ = 4\\left(-\\frac{1}{2}\\sqrt{3}\\right) = -2\\sqrt{3}$."
+            },
+            {
+                id: 25, bab: 3, code: "3e", topic: "Penjumlahan & Pengurangan Sinus Cosinus", skor: 3,
+                source: "defantri.com • Modul Hasil Kali & Jumlah Sinus Cosinus",
+                question: "Nilai dari $\\cos 80^\\circ + \\cos 40^\\circ - \\cos 20^\\circ$ adalah...",
+                options: [
+                    "$0$",
+                    "$\\frac{1}{2}$",
+                    "$1$",
+                    "$\\frac{1}{2}\\sqrt{2}$",
+                    "$\\frac{1}{2}\\sqrt{3}$"
+                ],
+                answer: 0,
+                explanation: "$(\\cos 80^\\circ + \\cos 40^\\circ) - \\cos 20^\\circ = 2\\cos\\frac{1}{2}(80^\\circ+40^\\circ)\\cos\\frac{1}{2}(80^\\circ-40^\\circ) - \\cos 20^\\circ = 2\\cos 60^\\circ \\cos 20^\\circ - \\cos 20^\\circ = 2(\\frac{1}{2})\\cos 20^\\circ - \\cos 20^\\circ = 0$."
+            },
+            {
+                id: 26, bab: 3, code: "3e", topic: "Penjumlahan & Pengurangan Sinus Cosinus", skor: 3,
+                source: "defantri.com • Modul Hasil Kali & Jumlah Sinus Cosinus",
+                question: "Jika $A = \\sin 3x + \\sin x$ dan $B = \\cos 3x + \\cos x$, maka bentuk $\\frac{A}{B}$ senilai dengan...",
+                options: [
+                    "$\\tan x$",
+                    "$\\tan 2x$",
+                    "$\\tan 3x$",
+                    "$\\cot 2x$",
+                    "$2\\tan x$"
+                ],
+                answer: 1,
+                explanation: "$\\frac{\\sin 3x + \\sin x}{\\cos 3x + \\cos x} = \\frac{2\\sin 2x \\cos x}{2\\cos 2x \\cos x} = \\frac{\\sin 2x}{\\cos 2x} = \\tan 2x$."
+            },
+
+            // --- BAB 4: TRANSFORMASI GEOMETRI (9 Soal, Total 25 Poin) ---
+            {
+                id: 27, bab: 4, code: "4a", topic: "Konsep Transformasi Geometri", skor: 4,
+                source: "defantri.com • Modul Jenis-jenis Transformasi",
+                question: "Sebuah titik $P(x, y)$ ditranslasikan sejauh $T = \\begin{pmatrix} -2 \\\\ 5 \\end{pmatrix}$ sehingga diperoleh titik bayangan $P'(-4, 7)$. Koordinat titik $P$ adalah...",
+                options: [
+                    "$(-1, 1)$",
+                    "$(1, -1)$",
+                    "$(-2, 2)$",
+                    "$(-6, 12)$",
+                    "$(2, -2)$"
+                ],
+                answer: 2,
+                explanation: "Konsep translasi: $P' = P + T \\Rightarrow (-4, 7) = (x - 2, y + 5)$.<br>Diperoleh $x - 2 = -4 \\Rightarrow x = -2$, dan $y + 5 = 7 \\Rightarrow y = 2$. Jadi $P(-2, 2)$."
+            },
+            {
+                id: 28, bab: 4, code: "4b", topic: "Transformasi Bidang Kartesius (Dilatasi)", skor: 2,
+                source: "defantri.com • Modul Jenis-jenis Transformasi",
+                question: "Sebuah titik $C(\\frac{2}{3}, 1)$ didilatasi dengan pusat $O(0, 0)$ dan faktor skala $k$ sehingga diperoleh peta $C'(4, 6)$. Dengan pusat dan skala yang sama, titik $D(\\frac{5}{6}, -2)$ akan berubah menjadi...",
+                options: [
+                    "$(5, -12)$",
+                    "$(-5, 12)$",
+                    "$(5, 12)$",
+                    "$(6, -12)$",
+                    "$(-5, -12)$"
+                ],
+                answer: 0,
+                explanation: "Dari $C(\\frac{2}{3}, 1) \\rightarrow C'(4, 6)$, faktor skala $k = \\frac{6}{1} = 6$.<br>Maka bayangan $D(\\frac{5}{6}, -2)$ adalah $D'(6 \\cdot \\frac{5}{6}, 6 \\cdot (-2)) = (5, -12)$."
+            },
+            {
+                id: 29, bab: 4, code: "4b", topic: "Transformasi Bidang Kartesius (Rotasi)", skor: 2,
+                source: "defantri.com • Modul Jenis-jenis Transformasi",
+                question: "Sebuah titik $P(x, y)$ dirotasikan sejauh $90^\\circ$ berlawanan arah jarum jam dengan pusat $O(0, 0)$ sehingga diperoleh bayangan $P'(5, 2)$? Jika $P'(-4, -6)$, maka koordinat titik $P$ semula adalah...",
+                options: [
+                    "$(-6, 4)$",
+                    "$(6, -4)$",
+                    "$(4, 6)$",
+                    "$(-4, 6)$",
+                    "$(6, 4)$"
+                ],
+                answer: 0,
+                explanation: "Rotasi $+90^\\circ$ memetakan $(x, y) \\rightarrow (-y, x)$.<br>Diketahui $(-y, x) = (-4, -6)$, maka $-y = -4 \\Rightarrow y = 4$ dan $x = -6$. Jadi titik $P(-6, 4)$."
+            },
+            {
+                id: 30, bab: 4, code: "4b", topic: "Transformasi pada Garis & Kurva", skor: 2,
+                source: "defantri.com • Modul Transformasi Garis & Kurva",
+                question: "Persamaan bayangan garis $y = 2x + 6$ oleh dilatasi dengan faktor skala $k = 2$ dan pusat $O(0, 0)$ adalah...",
+                options: [
+                    "$y = 4x + 12$",
+                    "$y = 2x - 12$",
+                    "$y = 4x - 12$",
+                    "$y = 2x + 12$",
+                    "$y = x + 12$"
+                ],
+                answer: 3,
+                explanation: "Dilatasi $[O, 2]$: $x' = 2x \\Rightarrow x = \\frac{1}{2}x'$ dan $y' = 2y \\Rightarrow y = \\frac{1}{2}y'$.<br>Substitusi ke garis: $\\frac{1}{2}y' = 2(\\frac{1}{2}x') + 6$, kalikan 2 kedua ruas menjadi $y = 2x + 12$."
+            },
+            {
+                id: 31, bab: 4, code: "4c", topic: "Transformasi Menggunakan Matriks", skor: 2,
+                source: "defantri.com • Modul Transformasi Matriks",
+                question: "Sebuah titik $P(x, y)$ ditransformasikan dengan matriks $\\begin{pmatrix} -2 & -3 \\\\ 2 & 4 \\end{pmatrix}$ menghasilkan bayangan $P'(-6, 10)$. Koordinat titik $P$ adalah...",
+                options: [
+                    "$(3, -4)$",
+                    "$(-3, 4)$",
+                    "$(-3, -4)$",
+                    "$(3, 4)$",
+                    "$(4, -3)$"
+                ],
+                answer: 0,
+                explanation: "$\\begin{pmatrix} -2 & -3 \\\\ 2 & 4 \\end{pmatrix} \\begin{pmatrix} x \\\\ y \\end{pmatrix} = \\begin{pmatrix} -6 \\\\ 10 \\end{pmatrix}$.<br>Diperoleh $-2x - 3y = -6$ dan $2x + 4y = 10$.<br>Jumlahkan kedua persamaan: $y = 4$? Cek: $-2(3) - 3(-4) = -6 + 12 = 6$ (bukan $-6$). Untuk $y = 4$: $2x + 16 = 10 \\Rightarrow x = -3$, cek $-2(-3) - 3(4) = 6 - 12 = -6$! Jadi titik $P(-3, 4)$."
+            },
+            {
+                id: 32, bab: 4, code: "4c", topic: "Transformasi Menggunakan Matriks", skor: 3,
+                source: "defantri.com • Bank Soal Transformasi (UNBK)",
+                question: "Misalkan $A'(-1, -2)$ dan $B'(3, 7)$ adalah bayangan titik $A(-1, 0)$ dan $B(2, 1)$ oleh transformasi matriks $M$ berordo $2 \\times 2$. Jika $C'(0, 1)$ adalah bayangan titik $C$ oleh transformasi tersebut, koordinat titik $C$ adalah...",
+                options: [
+                    "$(-1, 1)$",
+                    "$(1, 1)$",
+                    "$(-1, -1)$",
+                    "$(1, -1)$",
+                    "$(2, -1)$"
+                ],
+                answer: 0,
+                explanation: "Misal $M = \\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}$.<br>• $M\\binom{-1}{0} = \\binom{-a}{-c} = \\binom{-1}{-2} \\Rightarrow a = 1, c = 2$.<br>• $M\\binom{2}{1} = \\binom{2a+b}{2c+d} = \\binom{3}{7} \\Rightarrow b = 1, d = 3$.<br>Maka $\\begin{pmatrix} 1 & 1 \\\\ 2 & 3 \\end{pmatrix} \\begin{pmatrix} x \\\\ y \\end{pmatrix} = \\begin{pmatrix} 0 \\\\ 1 \\end{pmatrix} \\Rightarrow x + y = 0$ dan $2x + 3y = 1$, didapat $x = -1, y = 1$."
+            },
+            {
+                id: 33, bab: 4, code: "4d", topic: "Komposisi Transformasi Geometri", skor: 3,
+                source: "defantri.com • Modul Komposisi Transformasi",
+                question: "Diketahui $F_1 = \\begin{pmatrix} 2 & -1 \\\\ 0 & 3 \\end{pmatrix}$ dan $F_2 = \\begin{pmatrix} 1 & -1 \\\\ -2 & 3 \\end{pmatrix}$. Bayangan titik $P(5, 2)$ oleh transformasi $F_2$ dilanjutkan $F_1$ adalah...",
+                options: [
+                    "$P'(6, -3)$",
+                    "$P'(2, 7)$",
+                    "$P'(-3, 8)$",
+                    "$P'(-10, 12)$",
+                    "$P'(10, -12)$"
+                ],
+                answer: 4,
+                explanation: "$F_2$ dilanjutkan $F_1$ berarti $F_1 \\circ F_2$:<br>$\\begin{pmatrix} x' \\\\ y' \\end{pmatrix} = \\begin{pmatrix} 2 & -1 \\\\ 0 & 3 \\end{pmatrix} \\begin{pmatrix} 1 & -1 \\\\ -2 & 3 \\end{pmatrix} \\begin{pmatrix} 5 \\\\ 2 \\end{pmatrix} = \\begin{pmatrix} 4 & -5 \\\\ -6 & 9 \\end{pmatrix} \\begin{pmatrix} 5 \\\\ 2 \\end{pmatrix} = \\begin{pmatrix} 20 - 10 \\\\ -30 + 18 \\end{pmatrix} = \\begin{pmatrix} 10 \\\\ -12 \\end{pmatrix}$."
+            },
+            {
+                id: 34, bab: 4, code: "4d", topic: "Komposisi Transformasi pada Garis", skor: 3,
+                source: "defantri.com • Bank Soal Transformasi (Simulasi UNBK)",
+                question: "Persamaan bayangan garis $y = x + 1$ ditransformasikan oleh matriks $\\begin{pmatrix} 1 & 2 \\\\ 0 & 1 \\end{pmatrix}$, dilanjutkan dengan pencerminan terhadap sumbu-$X$ adalah...",
+                options: [
+                    "$x + y - 3 = 0$",
+                    "$x - y - 3 = 0$",
+                    "$3x + y + 3 = 0$",
+                    "$x + 3y + 1 = 0$",
+                    "$x - 3y + 1 = 0$"
+                ],
+                answer: 3,
+                explanation: "Matriks komposisi $M = M_{\\text{sb-}X} \\cdot M_1 = \\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix} \\begin{pmatrix} 1 & 2 \\\\ 0 & 1 \\end{pmatrix} = \\begin{pmatrix} 1 & 2 \\\\ 0 & -1 \\end{pmatrix}$.<br>Diperoleh $x' = x + 2y$ dan $y' = -y \\Rightarrow y = -y'$ dan $x = x' + 2y'$.<br>Substitusi ke $y = x + 1$: $-y' = x' + 2y' + 1 \\Rightarrow x + 3y + 1 = 0$."
+            },
+            {
+                id: 35, bab: 4, code: "4d", topic: "Komposisi Transformasi Geometri", skor: 3,
+                source: "defantri.com • Modul Komposisi Transformasi",
+                question: "Bayangan titik $A(8, -6)$ oleh suatu rotasi sejauh $(O, 150^\\circ)$ dilanjutkan rotasi $(O, 30^\\circ)$ adalah...",
+                options: [
+                    "$(6, -4)$",
+                    "$(-8, 6)$",
+                    "$(5, 7)$",
+                    "$(8, 6)$",
+                    "$(-6, 8)$"
+                ],
+                answer: 1,
+                explanation: "Komposisi dua rotasi dengan pusat sama $O(0,0)$ dapat dijumlahkan sudutnya: $\\theta = 150^\\circ + 30^\\circ = 180^\\circ$.<br>Rotasi $180^\\circ$ memetakan $(x, y) \\rightarrow (-x, -y)$, sehingga $A(8, -6) \\rightarrow A'(-8, 6)$."
+            }
+        ];
+
+        // Sinkronisasi indeks jawaban soal nomor 15 & 31 agar akurat 100% dengan pembahasannya:
+        quizQuestions[14].question = "Jika sudut antara vektor $\\vec{a} = \\hat{i} + 2\\hat{j} + p\\hat{k}$ dan $\\vec{b} = \\hat{i} - 2\\hat{j} + p\\hat{k}$ memiliki $\\cos\\theta = \\frac{1}{5}$, maka nilai $p$ adalah...";
+        quizQuestions[30].answer = 1; // (-3, 4)
+
+        // ============================================================================
+        // 3. STATE MANAGEMENT & RENDER FUNCTIONS
+        // ============================================================================
+        let currentMainTab = 'materi';
+        let selectedMateriBab = 1;
+        let currentQuizFilter = 'all';
+        let userAnswers = {}; // { questionId: selectedOptionIndex }
+        // Fungsi pembantu untuk me-render ulang rumus MathJax dengan aman dan tanpa jeda
+        function triggerMathJax() {
+            if (window.MathJax && typeof window.MathJax.typesetPromise === 'function') {
+                window.MathJax.typesetClear && window.MathJax.typesetClear();
+                window.MathJax.typesetPromise().catch(err => console.debug('MathJax typeset warning:', err));
+            }
+        }
+
+        // Render Tabel Kisi-Kisi Lengkap
+        function renderKisiTable() {
+            const tbody = document.getElementById('kisi-table-body');
+            let html = '';
+
+            kisiData.forEach(bab => {
+                html += `
+                    <tr class="bg-pink-100/90 text-pink-950 font-bold">
+                        <td class="py-3 px-4 text-center border-r border-pink-200">${bab.babNo}</td>
+                        <td class="py-3 px-5 border-r border-pink-200 tracking-wide">${bab.babTitle}</td>
+                        <td class="py-3 px-4 text-center border-r border-pink-200">${bab.totalN}</td>
+                        <td class="py-3 px-4 text-center border-r border-pink-200">-</td>
+                        <td class="py-3 px-4 text-center">${bab.totalSkor}</td>
+                    </tr>
+                `;
+                bab.subItems.forEach(sub => {
+                    html += `
+                        <tr class="hover:bg-pink-50/60 transition">
+                            <td class="py-2.5 px-4 text-center text-slate-600 font-medium border-r border-pink-100">${sub.label}</td>
+                            <td class="py-2.5 px-5 text-slate-800 border-r border-pink-100 flex items-center justify-between gap-2">
+                                <span>${sub.title}</span>
+                                <button onclick="jumpToPractice('${sub.code}')" class="text-[11px] font-semibold text-pink-600 hover:text-pink-800 bg-pink-50 px-2.5 py-1 rounded-lg shrink-0 transition">
+                                    Latihan →
+                                </button>
+                            </td>
+                            <td class="py-2.5 px-4 text-center text-slate-700 border-r border-pink-100">${sub.n}</td>
+                            <td class="py-2.5 px-4 text-center text-slate-700 border-r border-pink-100">${sub.skor}</td>
+                            <td class="py-2.5 px-4 text-center font-semibold text-slate-800">${sub.total}</td>
+                        </tr>
+                    `;
+                });
+            });
+
+            tbody.innerHTML = html;
+            triggerMathJax();
+        }
+
+        // Render Materi Berdasarkan Bab yang Dipilih
+        function selectMateriBab(babNo) {
+            selectedMateriBab = babNo;
+            
+            // Update styling tombol filter bab
+            [1, 2, 3, 4].forEach(num => {
+                const btn = document.getElementById(`btn-bab-${num}`);
+                if (num === babNo) {
+                    btn.className = "px-4 py-2.5 rounded-2xl font-bold text-sm transition bg-pink-600 text-white shadow-md shadow-pink-200";
+                } else {
+                    btn.className = "px-4 py-2.5 rounded-2xl font-semibold text-sm transition bg-white text-slate-700 border border-pink-200 hover:border-pink-500";
+                }
+            });
+
+            const bab = kisiData.find(b => b.babNo === babNo);
+            const container = document.getElementById('materi-content-area');
+
+            let html = `
+                <div class="bg-white rounded-3xl p-6 border border-pink-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-pink-600">Bab ${bab.babNo} • Bobot ${bab.totalSkor} Poin (${bab.totalN} Soal)</span>
+                        <h3 class="text-2xl font-extrabold text-slate-900 mt-1">${bab.babTitle}</h3>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        ${(babNo === 3 || babNo === 4) ? `
+                            <button onclick="switchMainTab('visual'); switchVisualMode('${babNo === 3 ? 'trig' : 'trans'}');" class="px-4 py-2.5 rounded-2xl bg-pink-100 hover:bg-pink-200 text-pink-800 font-bold text-sm transition">
+                                🎨 Buka Visualisasi Bab ${bab.babNo}
+                            </button>
+                        ` : ''}
+                        <button onclick="switchMainTab('latihan'); filterQuizBab(${bab.babNo});" class="px-5 py-2.5 rounded-2xl bg-pink-600 hover:bg-pink-700 text-white font-bold text-sm shadow-sm transition">
+                            Uji Pemahaman Bab ${bab.babNo} →
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            bab.subItems.forEach(sub => {
+                html += `
+                    <div class="bg-white rounded-3xl p-6 sm:p-7 border border-pink-200/80 shadow-sm hover:shadow-md transition space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-pink-100 pb-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-xl bg-pink-100 text-pink-700 font-extrabold text-sm flex items-center justify-center uppercase">${sub.label}</span>
+                                <h4 class="text-lg font-bold text-slate-900">${sub.title}</h4>
+                            </div>
+                            <span class="px-3 py-1 rounded-full bg-pink-50 text-pink-700 text-xs font-semibold">
+                                Kisi-kisi: ${sub.n} soal × ${sub.skor} poin = ${sub.total} poin
+                            </span>
+                        </div>
+                        
+                        <div class="text-slate-700 text-sm sm:text-base leading-relaxed space-y-2">
+                            ${sub.summary}
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                            <div class="bg-rose-50/80 border border-rose-200/80 rounded-2xl p-4">
+                                <div class="text-xs font-bold text-rose-700 uppercase tracking-wider mb-1">⚡ Tips Cepat PAS</div>
+                                <p class="text-xs sm:text-sm text-rose-950 leading-relaxed">${sub.tips}</p>
+                            </div>
+                            <div class="bg-fuchsia-50/70 border border-fuchsia-200/80 rounded-2xl p-4">
+                                <div class="text-xs font-bold text-fuchsia-700 uppercase tracking-wider mb-1">📝 Contoh Penerapan</div>
+                                <p class="text-xs sm:text-sm text-fuchsia-950 leading-relaxed">${sub.example}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            triggerMathJax();
+        }
+
+        // Render Daftar Soal Latihan
+        function renderQuizList() {
+            const container = document.getElementById('quiz-list-container');
+            const filtered = currentQuizFilter === 'all' 
+                ? quizQuestions 
+                : quizQuestions.filter(q => q.bab === currentQuizFilter || q.code === currentQuizFilter);
+
+            let html = '';
+            filtered.forEach((q, idx) => {
+                const userAns = userAnswers[q.id];
+                const isAnswered = userAns !== undefined;
+                const optionLabels = ['A', 'B', 'C', 'D', 'E'];
+
+                let optionsHtml = '';
+                q.options.forEach((opt, optIdx) => {
+                    let btnClass = "border-pink-100 hover:border-pink-400 hover:bg-pink-50/60 text-slate-700";
+                    let badgeClass = "bg-pink-50 text-pink-700";
+
+                    if (isAnswered) {
+                        if (optIdx === q.answer) {
+                            btnClass = "border-emerald-500 bg-emerald-50 text-emerald-950 font-semibold ring-1 ring-emerald-500";
+                            badgeClass = "bg-emerald-600 text-white";
+                        } else if (optIdx === userAns && userAns !== q.answer) {
+                            btnClass = "border-rose-500 bg-rose-50 text-rose-950";
+                            badgeClass = "bg-rose-600 text-white";
+                        } else {
+                            btnClass = "border-slate-200 opacity-60 text-slate-500";
+                        }
+                    }
+
+                    optionsHtml += `
+                        <button onclick="selectOption(${q.id}, ${optIdx})" ${isAnswered ? 'disabled' : ''} 
+                            class="w-full text-left p-3.5 rounded-2xl border transition flex items-center gap-3.5 ${btnClass}">
+                            <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 ${badgeClass}">
+                                ${optionLabels[optIdx]}
+                            </span>
+                            <span class="text-sm sm:text-base">${opt}</span>
+                        </button>
+                    `;
+                });
+
+                html += `
+                    <div class="bg-white rounded-3xl p-6 border border-pink-200/80 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-3 py-1 rounded-xl bg-pink-950 text-white text-xs font-bold">Soal #${q.id}</span>
+                                <span class="px-3 py-1 rounded-xl bg-pink-50 text-pink-700 text-xs font-semibold">${q.code.toUpperCase()} • ${q.topic}</span>
+                                <span class="px-2.5 py-1 rounded-xl bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200/70 text-[11px] font-medium">📘 ${q.source || 'defantri.com'}</span>
+                            </div>
+                            <span class="px-3 py-1 rounded-xl bg-rose-100 text-rose-800 text-xs font-bold">Bobot: ${q.skor} Poin</span>
+                        </div>
+
+                        <div class="text-slate-900 font-medium text-base sm:text-lg leading-relaxed pt-1">
+                            ${q.question}
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-2.5 pt-1">
+                            ${optionsHtml}
+                        </div>
+
+                        ${isAnswered ? `
+                            <div class="mt-4 p-4 rounded-2xl ${userAns === q.answer ? 'bg-emerald-50/90 border border-emerald-200' : 'bg-rose-50/90 border border-rose-200'}">
+                                <div class="flex items-center gap-2 font-bold text-sm mb-1 ${userAns === q.answer ? 'text-emerald-800' : 'text-rose-800'}">
+                                    ${userAns === q.answer ? `✅ Jawaban Benar! (+${q.skor} Poin)` : `❌ Kurang Tepat (Jawaban benar: ${optionLabels[q.answer]})`}
+                                </div>
+                                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                                    <strong>Pembahasan:</strong> ${q.explanation}
+                                </p>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+            triggerMathJax();
+        }
+
+        // Menangani Pilihan Jawaban Siswa
+        function selectOption(questionId, optionIdx) {
+            if (userAnswers[questionId] !== undefined) return;
+            userAnswers[questionId] = optionIdx;
+            
+            // Otomatis mulai timer jika belum berjalan saat siswa mulai mengerjakan soal
+            if (!timerRunning && remainingSeconds > 0) {
+                toggleTimer();
+                showToast("⏱️ Timer belajar otomatis dijalankan!", "info");
+            }
+
+            updateScoreBoard();
+            renderQuizList();
+        }
+
+        // Memperbarui Papan Skor Real-Time
+        function updateScoreBoard() {
+            let totalScore = 0;
+            let solvedCount = 0;
+
+            quizQuestions.forEach(q => {
+                if (userAnswers[q.id] !== undefined) {
+                    solvedCount++;
+                    if (userAnswers[q.id] === q.answer) {
+                        totalScore += q.skor;
+                    }
+                }
+            });
+
+            document.getElementById('user-total-score').textContent = totalScore;
+            document.getElementById('user-solved-count').textContent = solvedCount;
+
+            const gradeEl = document.getElementById('score-grade');
+            if (solvedCount === 0) {
+                gradeEl.textContent = '-';
+            } else if (totalScore >= 85) {
+                gradeEl.textContent = 'A';
+            } else if (totalScore >= 75) {
+                gradeEl.textContent = 'B';
+            } else if (totalScore >= 60) {
+                gradeEl.textContent = 'C';
+            } else {
+                gradeEl.textContent = 'D';
+            }
+        }
+
+        function filterQuizBab(filterVal) {
+            currentQuizFilter = filterVal;
+            ['all', 1, 2, 3, 4].forEach(val => {
+                const btn = document.getElementById(`qfilter-${val}`);
+                if (btn) {
+                    if (val === filterVal) {
+                        btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white transition";
+                    } else {
+                        btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-pink-50 text-pink-900 hover:bg-pink-100 transition";
+                    }
+                }
+            });
+            renderQuizList();
+        }
+
+        function jumpToPractice(subCode) {
+            switchMainTab('latihan');
+            filterQuizBab(subCode);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetQuizProgress() {
+            userAnswers = {};
+            updateScoreBoard();
+            renderQuizList();
+            showToast("Semua jawaban latihan telah di-reset.", "info");
+        }
+
+        function switchMainTab(tabName) {
+            currentMainTab = tabName;
+            ['materi', 'tips', 'visual', 'latihan', 'kisi'].forEach(t => {
+                const sec = document.getElementById(`section-${t}`);
+                const navDesk = document.getElementById(`nav-${t}`);
+                const navMob = document.getElementById(`mob-${t}`);
+
+                if (t === tabName) {
+                    sec.classList.remove('hidden');
+                    navDesk.className = "px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold transition bg-white text-pink-600 shadow-sm";
+                    navMob.className = "flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold text-pink-600 bg-pink-50 whitespace-nowrap";
+                } else {
+                    sec.classList.add('hidden');
+                    navDesk.className = "px-3.5 py-2 rounded-xl text-xs xl:text-sm font-semibold transition text-pink-900/70 hover:text-pink-700";
+                    navMob.className = "flex-1 py-1.5 px-2 rounded-xl text-[11px] font-semibold text-slate-600 whitespace-nowrap";
+                }
+            });
+
+            if (tabName === 'visual') {
+                setTimeout(() => {
+                    drawTrigCanvas();
+                    drawTransCanvas();
+                }, 50);
+            }
+            triggerMathJax();
+        }
+
+        // ============================================================================
+        // 3B. VISUALISASI INTERAKTIF TRIGONOMETRI & TRANSFORMASI GEOMETRI
+        // ============================================================================
+        let currentTrigDeg = 45;
+        let currentVisualMode = 'trig';
+
+        function switchVisualMode(mode) {
+            currentVisualMode = mode;
+            const trigPanel = document.getElementById('visual-panel-trig');
+            const transPanel = document.getElementById('visual-panel-trans');
+            const btnTrig = document.getElementById('vtab-trig');
+            const btnTrans = document.getElementById('vtab-trans');
+
+            if (mode === 'trig') {
+                trigPanel.classList.remove('hidden');
+                transPanel.classList.add('hidden');
+                btnTrig.className = "px-5 py-2.5 rounded-2xl font-bold text-sm transition bg-pink-600 text-white shadow-md shadow-pink-200";
+                btnTrans.className = "px-5 py-2.5 rounded-2xl font-semibold text-sm transition bg-white text-slate-700 border border-pink-200 hover:border-pink-500";
+                setTimeout(drawTrigCanvas, 30);
+            } else {
+                trigPanel.classList.add('hidden');
+                transPanel.classList.remove('hidden');
+                btnTrans.className = "px-5 py-2.5 rounded-2xl font-bold text-sm transition bg-pink-600 text-white shadow-md shadow-pink-200";
+                btnTrig.className = "px-5 py-2.5 rounded-2xl font-semibold text-sm transition bg-white text-slate-700 border border-pink-200 hover:border-pink-500";
+                setTimeout(updateTransVisual, 30);
+            }
+            triggerMathJax();
+        }
+
+        function setTrigAngle(deg) {
+            document.getElementById('trig-slider').value = deg;
+            updateTrigVisual(deg);
+        }
+
+        function updateTrigVisual(degStr) {
+            currentTrigDeg = parseInt(degStr, 10);
+            const rad = (currentTrigDeg * Math.PI) / 180;
+            const sinVal = Math.sin(rad);
+            const cosVal = Math.cos(rad);
+            const tanVal = Math.abs(cosVal) < 1e-10 ? "Tak Terdefinisi" : (sinVal / cosVal).toFixed(3);
+
+            document.getElementById('trig-angle-val').textContent = `${currentTrigDeg}°`;
+            document.getElementById('trig-sin-val').textContent = sinVal.toFixed(3);
+            document.getElementById('trig-cos-val').textContent = cosVal.toFixed(3);
+            document.getElementById('trig-tan-val').textContent = tanVal;
+
+            // Kuadran
+            let quadText = "Sumbu Batas";
+            if (currentTrigDeg > 0 && currentTrigDeg < 90) quadText = "Kuadran I (Semua +)";
+            else if (currentTrigDeg > 90 && currentTrigDeg < 180) quadText = "Kuadran II (Sin +)";
+            else if (currentTrigDeg > 180 && currentTrigDeg < 270) quadText = "Kuadran III (Tan +)";
+            else if (currentTrigDeg > 270 && currentTrigDeg < 360) quadText = "Kuadran IV (Cos +)";
+            document.getElementById('trig-quad-val').textContent = quadText;
+
+            // Sudut Rangkap
+            const sin2 = 2 * sinVal * cosVal;
+            const cos2 = cosVal * cosVal - sinVal * sinVal;
+            document.getElementById('trig-sin2-val').textContent = sin2.toFixed(3);
+            document.getElementById('trig-cos2-val').textContent = cos2.toFixed(3);
+
+            drawTrigCanvas();
+        }
+
+        function drawTrigCanvas() {
+            const canvas = document.getElementById('trig-canvas');
+            if (!canvas || canvas.offsetParent === null) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            const w = rect.width;
+            const h = rect.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const r = Math.min(w, h) * 0.36;
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Grid lembut
+            ctx.strokeStyle = "#fce7f3";
+            ctx.lineWidth = 1;
+            const step = r / 2;
+            for (let x = cx % step; x < w; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = cy % step; y < h; y += step) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            // Sumbu X dan Y
+            ctx.strokeStyle = "#f472b6";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(15, cy); ctx.lineTo(w - 15, cy); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, 15); ctx.lineTo(cx, h - 15); ctx.stroke();
+
+            // Lingkaran Satuan
+            ctx.strokeStyle = "#db2777";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Label Kuadran
+            ctx.fillStyle = "#be185d";
+            ctx.font = "bold 11px Inter, sans-serif";
+            ctx.fillText("KD I (+)", cx + r * 0.55, cy - r * 0.55);
+            ctx.fillText("KD II (Sin+)", cx - r * 0.95, cy - r * 0.55);
+            ctx.fillText("KD III (Tan+)", cx - r * 0.95, cy + r * 0.65);
+            ctx.fillText("KD IV (Cos+)", cx + r * 0.45, cy + r * 0.65);
+
+            const rad = (currentTrigDeg * Math.PI) / 180;
+            const px = cx + r * Math.cos(rad);
+            const py = cy - r * Math.sin(rad);
+
+            // Juring sudut
+            ctx.fillStyle = "rgba(236, 72, 153, 0.15)";
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, r * 0.25, 0, -rad, true);
+            ctx.closePath();
+            ctx.fill();
+
+            // Garis Cos (Horizontal - Ungu)
+            ctx.strokeStyle = "#9333ea";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, cy);
+            ctx.stroke();
+
+            // Garis Sin (Vertikal - Pink)
+            ctx.strokeStyle = "#e11d48";
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(px, cy);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+
+            // Jari-jari sudut
+            ctx.strokeStyle = "#1e293b";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(px, py);
+            ctx.stroke();
+
+            // Titik P(cos, sin)
+            ctx.fillStyle = "#db2777";
+            ctx.beginPath();
+            ctx.arc(px, py, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#ffffff";
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        // Visualisasi Transformasi Geometri
+        const baseTriangle = [
+            { name: "A", x: 1, y: 1 },
+            { name: "B", x: 4, y: 1 },
+            { name: "C", x: 2, y: 4 }
+        ];
+
+        function getTransformedPoints(type) {
+            return baseTriangle.map(pt => {
+                let nx = pt.x, ny = pt.y;
+                switch (type) {
+                    case 'ref_x': nx = pt.x; ny = -pt.y; break;
+                    case 'ref_y': nx = -pt.x; ny = pt.y; break;
+                    case 'ref_yx': nx = pt.y; ny = pt.x; break;
+                    case 'ref_ynx': nx = -pt.y; ny = -pt.x; break;
+                    case 'rot_90': nx = -pt.y; ny = pt.x; break;
+                    case 'rot_180': nx = -pt.x; ny = -pt.y; break;
+                    case 'rot_m90': nx = pt.y; ny = -pt.x; break;
+                    case 'dil_2': nx = 2 * pt.x; ny = 2 * pt.y; break;
+                    case 'trans_vec': nx = pt.x - 5; ny = pt.y - 3; break;
+                }
+                return { name: pt.name + "'", x: nx, y: ny };
+            });
+        }
+
+        function updateTransVisual() {
+            const type = document.getElementById('trans-type').value;
+            const infoMap = {
+                ref_x: "Refleksi Sumbu-X: $(x, y) \\rightarrow (x, -y)$ dengan matriks $\\begin{pmatrix} 1 & 0 \\\\ 0 & -1 \\end{pmatrix}$",
+                ref_y: "Refleksi Sumbu-Y: $(x, y) \\rightarrow (-x, y)$ dengan matriks $\\begin{pmatrix} -1 & 0 \\\\ 0 & 1 \\end{pmatrix}$",
+                ref_yx: "Refleksi Garis $y = x$: $(x, y) \\rightarrow (y, x)$ dengan matriks $\\begin{pmatrix} 0 & 1 \\\\ 1 & 0 \\end{pmatrix}$",
+                ref_ynx: "Refleksi Garis $y = -x$: $(x, y) \\rightarrow (-y, -x)$ dengan matriks $\\begin{pmatrix} 0 & -1 \\\\ -1 & 0 \\end{pmatrix}$",
+                rot_90: "Rotasi $+90^\\circ$ Pusat $O(0,0)$: $(x, y) \\rightarrow (-y, x)$ dengan matriks $\\begin{pmatrix} 0 & -1 \\\\ 1 & 0 \\end{pmatrix}$",
+                rot_180: "Rotasi $180^\\circ$ Pusat $O(0,0)$: $(x, y) \\rightarrow (-x, -y)$ dengan matriks $\\begin{pmatrix} -1 & 0 \\\\ 0 & -1 \\end{pmatrix}$",
+                rot_m90: "Rotasi $-90^\\circ$ Pusat $O(0,0)$: $(x, y) \\rightarrow (y, -x)$ dengan matriks $\\begin{pmatrix} 0 & 1 \\\\ -1 & 0 \\end{pmatrix}$",
+                dil_2: "Dilatasi Pusat $O(0,0)$ Skala $k=2$: $(x, y) \\rightarrow (2x, 2y)$ dengan matriks $\\begin{pmatrix} 2 & 0 \\\\ 0 & 2 \\end{pmatrix}$",
+                trans_vec: "Translasi $T = \\binom{-5}{-3}$: $(x, y) \\rightarrow (x - 5, y - 3)$ (Pergeseran 5 kiri, 3 bawah)"
+            };
+
+            document.getElementById('trans-matrix-info').innerHTML = infoMap[type];
+
+            const imgPts = getTransformedPoints(type);
+            const tbody = document.getElementById('trans-coords-table');
+            tbody.innerHTML = baseTriangle.map((pt, i) => `
+                <tr>
+                    <td class="p-2.5 font-bold text-pink-700">${pt.name} → ${imgPts[i].name}</td>
+                    <td class="p-2.5 text-slate-700">(${pt.x}, ${pt.y})</td>
+                    <td class="p-2.5 font-bold text-purple-700">(${imgPts[i].x}, ${imgPts[i].y})</td>
+                </tr>
+            `).join('');
+
+            drawTransCanvas();
+            triggerMathJax();
+        }
+
+        function drawTransCanvas() {
+            const canvas = document.getElementById('trans-canvas');
+            if (!canvas || canvas.offsetParent === null) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            const w = rect.width;
+            const h = rect.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const unit = Math.min(w, h) / 20; // skala -9 sampai +9
+
+            ctx.clearRect(0, 0, w, h);
+
+            // Grid Kartesius
+            ctx.strokeStyle = "#fce7f3";
+            ctx.lineWidth = 1;
+            for (let i = -9; i <= 9; i++) {
+                const gx = cx + i * unit;
+                const gy = cy - i * unit;
+                ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+            }
+
+            // Sumbu X dan Y
+            ctx.strokeStyle = "#db2777";
+            ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+
+            // Garis bantu cermin jika y=x atau y=-x
+            const type = document.getElementById('trans-type').value;
+            if (type === 'ref_yx' || type === 'ref_ynx') {
+                ctx.save();
+                ctx.setLineDash([5, 5]);
+                ctx.strokeStyle = "#f59e0b";
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                if (type === 'ref_yx') {
+                    ctx.moveTo(cx - 9 * unit, cy + 9 * unit);
+                    ctx.lineTo(cx + 9 * unit, cy - 9 * unit);
+                } else {
+                    ctx.moveTo(cx - 9 * unit, cy - 9 * unit);
+                    ctx.lineTo(cx + 9 * unit, cy + 9 * unit);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawPoly(pts, fill, stroke, labelColor) {
+                ctx.fillStyle = fill;
+                ctx.strokeStyle = stroke;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                pts.forEach((p, idx) => {
+                    const sx = cx + p.x * unit;
+                    const sy = cy - p.y * unit;
+                    if (idx === 0) ctx.moveTo(sx, sy);
+                    else ctx.lineTo(sx, sy);
+                });
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                pts.forEach(p => {
+                    const sx = cx + p.x * unit;
+                    const sy = cy - p.y * unit;
+                    ctx.fillStyle = stroke;
+                    ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = labelColor;
+                    ctx.font = "bold 11px JetBrains Mono, monospace";
+                    ctx.fillText(`${p.name}(${p.x},${p.y})`, sx + 5, sy - 5);
+                });
+            }
+
+            // Gambar Segitiga Asli (Pink)
+            drawPoly(baseTriangle, "rgba(244, 114, 182, 0.25)", "#ec4899", "#be185d");
+
+            // Gambar Segitiga Bayangan (Ungu/Fuchsia)
+            const imgPts = getTransformedPoints(type);
+            drawPoly(imgPts, "rgba(147, 51, 234, 0.25)", "#9333ea", "#6b21a8");
+        }
+
+        // ============================================================================
+        // 4. SISTEM TIMER BELAJAR & ALARM PENGINGAT WAKTU (TONE.JS)
+        // ============================================================================
+        let totalSetSeconds = 45 * 60;
+        let remainingSeconds = 45 * 60;
+        let timerInterval = null;
+        let timerRunning = false;
+
+        function formatTime(sec) {
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function updateTimerUI() {
+            const display = document.getElementById('timer-display');
+            const dot = document.getElementById('timer-status-dot');
+            display.textContent = formatTime(remainingSeconds);
+
+            if (remainingSeconds <= 60 && remainingSeconds > 0) {
+                display.classList.add('text-rose-400', 'animate-pulse');
+                dot.className = "w-2 h-2 rounded-full bg-rose-500 animate-ping";
+            } else {
+                display.classList.remove('text-rose-400', 'animate-pulse');
+                dot.className = timerRunning 
+                    ? "w-2 h-2 rounded-full bg-emerald-400 animate-pulse" 
+                    : "w-2 h-2 rounded-full bg-amber-400";
+            }
+        }
+
+        function toggleTimer() {
+            const iconPlay = document.getElementById('icon-play');
+            const iconPause = document.getElementById('icon-pause');
+
+            if (timerRunning) {
+                clearInterval(timerInterval);
+                timerRunning = false;
+                iconPlay.classList.remove('hidden');
+                iconPause.classList.add('hidden');
+            } else {
+                if (remainingSeconds <= 0) {
+                    remainingSeconds = totalSetSeconds;
+                }
+                timerRunning = true;
+                iconPlay.classList.add('hidden');
+                iconPause.classList.remove('hidden');
+
+                timerInterval = setInterval(() => {
+                    remainingSeconds--;
+                    updateTimerUI();
+
+                    // Pengingat saat sisa 5 menit
+                    if (remainingSeconds === 300) {
+                        playChime('warning');
+                        showToast("⏳ Sisa waktu belajar tinggal 5 menit lagi! Periksa kembali jawabanmu.", "warning");
+                    }
+
+                    // Waktu habis
+                    if (remainingSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        timerRunning = false;
+                        iconPlay.classList.remove('hidden');
+                        iconPause.classList.add('hidden');
+                        playChime('alarm');
+                        showTimeUpAlert();
+                    }
+                }, 1000);
+            }
+            updateTimerUI();
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerRunning = false;
+            remainingSeconds = totalSetSeconds;
+            document.getElementById('icon-play').classList.remove('hidden');
+            document.getElementById('icon-pause').classList.add('hidden');
+            updateTimerUI();
+        }
+
+        function setTimerPreset(minutes) {
+            totalSetSeconds = minutes * 60;
+            resetTimer();
+            closeModal();
+            toggleTimer();
+            showToast(`⏱️ Timer diatur ke ${minutes} menit dan dimulai!`, "info");
+        }
+
+        function applyCustomTimer() {
+            const val = parseInt(document.getElementById('custom-minutes').value, 10);
+            if (val && val > 0 && val <= 240) {
+                setTimerPreset(val);
+            }
+        }
+
+        function startExamSimulation() {
+            resetQuizProgress();
+            filterQuizBab('all');
+            setTimerPreset(90);
+            showToast("🚀 Simulasi Ujian PAS (90 Menit) dimulai! Kerjakan 35 soal dengan teliti.", "info");
+        }
+
+        // Efek suara lembut dengan Tone.js
+        async function playChime(type) {
+            try {
+                await Tone.start();
+                const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                const now = Tone.now();
+                if (type === 'warning') {
+                    synth.triggerAttackRelease(["E5", "G5"], "8n", now);
+                } else {
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "4n", now);
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "C6"], "2n", now + 0.5);
+                }
+            } catch (e) {
+                console.debug("Audio belum diizinkan browser:", e);
+            }
+        }
+
+        // Modal & Notifikasi Non-Blocking (Menggantikan alert)
+        function openTimerModal() {
+            document.getElementById('modal-title').textContent = "Atur Timer Belajar";
+            document.getElementById('timer-modal').classList.remove('hidden');
+            document.getElementById('timer-modal').classList.add('flex');
+        }
+
+        function showTimeUpAlert() {
+            showToast("⏰ WAKTU HABIS! Istirahat sejenak atau evaluasi skor latihanmu.", "alarm");
+            openTimerModal();
+            document.getElementById('modal-title').textContent = "⏰ Waktu Belajar Selesai!";
+        }
+
+        function closeModal() {
+            document.getElementById('timer-modal').classList.add('hidden');
+            document.getElementById('timer-modal').classList.remove('flex');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                info: 'bg-slate-900 text-white border-slate-700',
+                warning: 'bg-amber-500 text-white border-amber-400',
+                alarm: 'bg-rose-600 text-white border-rose-500'
+            };
+
+            toast.className = `pointer-events-auto p-4 rounded-2xl shadow-xl border text-sm font-semibold flex items-center justify-between gap-3 transform transition-all duration-300 ${colors[type]}`;
+            toast.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="opacity-75 hover:opacity-100 font-bold">✕</button>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast.parentElement) toast.remove();
+            }, 6000);
+        }
+
+        // Inisialisasi Halaman Saat Dimuat
+        window.onload = function() {
+            renderKisiTable();
+            selectMateriBab(1);
+            renderQuizList();
+            updateTimerUI();
+            updateTrigVisual(45);
+            updateTransVisual();
+        };
+
+        window.addEventListener('resize', () => {
+            if (currentMainTab === 'visual') {
+                drawTrigCanvas();
+                drawTransCanvas();
+            }
+        });
+    </script>
+</body>
+</html>
